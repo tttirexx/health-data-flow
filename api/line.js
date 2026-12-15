@@ -28,24 +28,24 @@ function flex(p) {
     { type: 'text', text: clip(p.status, 400), size: 'sm', wrap: true, color: '#334155', margin: 'md' },
     { type: 'separator', margin: 'lg' },
     { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [row(L.patient, clip(p.patient, 60)), row(L.time, clip(p.time, 30))] },
-    { type: 'box', layout: 'vertical', margin: 'lg', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#E6F4F1', contents: [
-      { type: 'text', text: L.next, size: 'xs', color: '#16697A', weight: 'bold' },
-      { type: 'text', text: clip(p.action, 300), size: 'md', weight: 'bold', color: '#0F4C5C', wrap: true, margin: 'xs' }] }
+    { type: 'box', layout: 'vertical', margin: 'lg', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#E4EFE8', contents: [
+      { type: 'text', text: L.next, size: 'xs', color: '#2A5A4F', weight: 'bold' },
+      { type: 'text', text: clip(p.action, 300), size: 'md', weight: 'bold', color: '#163D36', wrap: true, margin: 'xs' }] }
   ];
-  if (p.advice) body.push({ type: 'box', layout: 'vertical', margin: 'md', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#FEFCE8', contents: [
-    { type: 'text', text: L.help, size: 'xs', color: '#A16207', weight: 'bold' },
-    { type: 'text', text: clip(p.advice, 300), size: 'sm', color: '#713F12', wrap: true, margin: 'xs' }] });
+  if (p.advice) body.push({ type: 'box', layout: 'vertical', margin: 'md', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#DDE7F2', contents: [
+    { type: 'text', text: L.help, size: 'xs', color: '#3E5F86', weight: 'bold' },
+    { type: 'text', text: clip(p.advice, 300), size: 'sm', color: '#1E293B', wrap: true, margin: 'xs' }] });
   const bubble = {
     type: 'bubble', size: 'mega',
-    header: { type: 'box', layout: 'horizontal', backgroundColor: '#0F4C5C', paddingAll: '16px', contents: [
+    header: { type: 'box', layout: 'horizontal', backgroundColor: '#163D36', paddingAll: '16px', contents: [
       { type: 'box', layout: 'vertical', flex: 4, contents: [
         { type: 'text', text: 'The Health Data Flow', color: '#FFFFFF', weight: 'bold', size: 'md' },
-        { type: 'text', text: 'Health alert', color: '#A7D3CB', size: 'xs' }] },
+        { type: 'text', text: 'Health alert', color: '#B9D6C5', size: 'xs' }] },
       { type: 'box', layout: 'vertical', flex: 3, backgroundColor: s.c, cornerRadius: '20px', paddingAll: '6px', justifyContent: 'center', contents: [
         { type: 'text', text: s[lang], color: '#FFFFFF', weight: 'bold', size: 'sm', align: 'center' }] }] },
-    body: { type: 'box', layout: 'vertical', paddingAll: '18px', borderColor: s.c, borderWidth: '4px', contents: body },
-    footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [
-      ...(p.url ? [{ type: 'button', style: 'primary', color: '#0F4C5C', height: 'sm', action: { type: 'uri', label: L.open, uri: p.url } }] : []),
+    body: { type: 'box', layout: 'vertical', paddingAll: '18px', backgroundColor: '#F8F7F2', borderColor: s.c, borderWidth: '4px', contents: body },
+    footer: { type: 'box', layout: 'vertical', spacing: 'sm', backgroundColor: '#F8F7F2', contents: [
+      ...(p.url ? [{ type: 'button', style: 'primary', color: '#163D36', height: 'sm', action: { type: 'uri', label: L.open, uri: p.url } }] : []),
       { type: 'text', text: L.foot, size: 'xxs', color: '#94A3B8', align: 'center', wrap: true }] }
   };
   return { type: 'flex', altText: clip(`[${s[lang]}] ${p.title} — ${p.patient}`, 400), contents: bubble };

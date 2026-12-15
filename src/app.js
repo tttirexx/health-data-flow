@@ -121,7 +121,7 @@
         <button class="cb-l" data-act="reset">${t('reset')}</button>
       </div></div></div></header>`;
   }
-  const logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#E6F4F1"/><path d="M5 17h5l2.5-6 4 11 3-8 2 3H27" fill="none" stroke="#0F4C5C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#E4EFE8"/><path d="M5 17h5l2.5-6 4 11 3-8 2 3H27" fill="none" stroke="#163D36" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   function pipelineStrip() {
     const tr = S().trace && S().trace.ck === S().caseKey ? S().trace : null;
@@ -687,7 +687,7 @@
     root.querySelectorAll('[data-qr]').forEach(makeQr);
   }
   function labelSvg(l) {
-    return `<svg viewBox="0 0 160 90" class="lsvg"><rect x="2" y="2" width="156" height="86" rx="8" fill="#fff" stroke="#94a3b8"/><rect x="2" y="2" width="156" height="20" rx="8" fill="#0F4C5C"/><text x="10" y="16" fill="#fff" font-size="10" font-family="sans-serif">Rx · โรงพยาบาล</text><text x="10" y="42" font-size="15" font-weight="700" font-family="sans-serif" fill="#1e293b">${esc(l.name.toUpperCase())}</text><text x="10" y="60" font-size="12" font-family="sans-serif" fill="#334155">${esc(l.str)} TAB</text><text x="10" y="78" font-size="9" font-family="sans-serif" fill="#64748b">ครั้งละ 1 เม็ด · หลังอาหาร</text></svg>`;
+    return `<svg viewBox="0 0 160 90" class="lsvg"><rect x="2" y="2" width="156" height="86" rx="8" fill="#fff" stroke="#94a3b8"/><rect x="2" y="2" width="156" height="20" rx="8" fill="#163D36"/><text x="10" y="16" fill="#fff" font-size="10" font-family="sans-serif">Rx · โรงพยาบาล</text><text x="10" y="42" font-size="15" font-weight="700" font-family="sans-serif" fill="#1e293b">${esc(l.name.toUpperCase())}</text><text x="10" y="60" font-size="12" font-family="sans-serif" fill="#334155">${esc(l.str)} TAB</text><text x="10" y="78" font-size="9" font-family="sans-serif" fill="#64748b">ครั้งละ 1 เม็ด · หลังอาหาร</text></svg>`;
   }
   function lineText() {
     const s = S(), sid = H.sid(), c = H.case();
@@ -709,7 +709,7 @@
   function makeQr(el) {
     const txt = el.getAttribute('data-qr');
     el.innerHTML = '';
-    try { if (window.QRCode) { new window.QRCode(el, { text: txt, width: 132, height: 132, colorDark: '#0F4C5C', colorLight: '#ffffff' }); return; } } catch (e) { }
+    try { if (window.QRCode) { new window.QRCode(el, { text: txt, width: 132, height: 132, colorDark: '#163D36', colorLight: '#ffffff' }); return; } } catch (e) { }
     el.innerHTML = `<div class="qrfb">${ic('qr')}<small>${esc(txt)}</small></div>`;
   }
   function afterRender() {
@@ -764,7 +764,7 @@
     // today shade
     g += `<rect x="${X(startOfDay(now))}" y="${pad.t}" width="${X(to) - X(startOfDay(now))}" height="${Hh - pad.t - pad.b}" class="today"/>`;
     series.forEach((se, si) => {
-      const col = si === 0 ? '#0F4C5C' : '#5B8C96';
+      const col = si === 0 ? '#163D36' : '#6E9A86';
       if (se.pts.length > 1) g += `<polyline points="${se.pts.map((p) => X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="1.6" opacity=".55"/>`;
       se.pts.forEach((p) => {
         const isToday = p.t >= startOfDay(now);
