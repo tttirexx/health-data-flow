@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#163D36">
+<meta name="theme-color" content="#B9D6C5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health Data Flow">
@@ -402,6 +402,28 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal2);font-weight:60
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}
  .cb-in{gap:6px}.brand small{display:none}.simbtn small{display:none}.cb-f span{display:none}.cb-f select{max-width:150px}.seg button span{display:none}.cbar .seg button span{display:none}}
+
+/* ---------- CI: Soft Sage is the main surface colour, Deep Forest the accent ---------- */
+:root{--brand:#B9D6C5;--brand2:#A9CBB7;--on:#163D36;--on2:#2F5A4E}
+.cbar,.cb-more.open{background:var(--brand);color:var(--on);box-shadow:0 2px 10px rgba(22,61,54,.12)}
+.brand{color:var(--on)}.brand small,.cb-f{color:var(--on2)}
+.cbar .seg{background:rgba(255,255,255,.45)}.cbar .seg button{color:var(--on2)}.cbar .seg button.on{background:var(--on);color:#fff}
+.cb-f select{background:rgba(255,255,255,.6);color:var(--on);border-color:rgba(22,61,54,.18)}
+.clock{background:rgba(255,255,255,.45);color:var(--on)}.clock button{background:rgba(22,61,54,.1);color:var(--on)}
+.cb-l{color:var(--on2)}.cb-l.on,.cb-l:hover{background:rgba(255,255,255,.5);color:var(--on)}
+.cb-tg{background:rgba(255,255,255,.5)!important;color:var(--on)!important}
+.cb-more.open .cb-l{border-color:rgba(22,61,54,.2)}
+.chead,.lc-h{background:var(--brand);color:var(--on)}
+.chead h1{color:var(--on)}.chead code{background:rgba(255,255,255,.55);color:var(--on)}
+.ch-id p,.ch-g span{color:var(--on2)}.ch-g small{color:var(--on2)}
+.ch-g>div{background:rgba(255,255,255,.5)}.ch-g .crit-t{color:#b91c1c}.ch-g .al,.ch-g .cm{background:rgba(239,68,68,.14)}
+.hero{background:linear-gradient(135deg,#C6DFD0,#A9CBB7);color:var(--on)}
+.hero h1{color:var(--on)}.kick,.rec>.ic,.rec small,.rec-sw button span{color:var(--on2)}.lead{color:#24453D}
+.rec{background:rgba(255,255,255,.45)}
+.rec-sw button{border-color:rgba(22,61,54,.25);color:var(--on)}.rec-sw button.on{background:var(--on);color:#fff}.rec-sw button.on span{color:#B9D6C5}
+.fl-prot{border-color:rgba(22,61,54,.35);color:var(--on)}
+.fl>b{background:var(--on);color:#fff}
+.mint-dark{background:var(--brand)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

@@ -28,7 +28,7 @@ function flex(p) {
     { type: 'text', text: clip(p.status, 400), size: 'sm', wrap: true, color: '#334155', margin: 'md' },
     { type: 'separator', margin: 'lg' },
     { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [row(L.patient, clip(p.patient, 60)), row(L.time, clip(p.time, 30))] },
-    { type: 'box', layout: 'vertical', margin: 'lg', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#E4EFE8', contents: [
+    { type: 'box', layout: 'vertical', margin: 'lg', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#E4EFE8', borderColor: '#B9D6C5', borderWidth: '1px', contents: [
       { type: 'text', text: L.next, size: 'xs', color: '#2A5A4F', weight: 'bold' },
       { type: 'text', text: clip(p.action, 300), size: 'md', weight: 'bold', color: '#163D36', wrap: true, margin: 'xs' }] }
   ];
@@ -37,10 +37,10 @@ function flex(p) {
     { type: 'text', text: clip(p.advice, 300), size: 'sm', color: '#1E293B', wrap: true, margin: 'xs' }] });
   const bubble = {
     type: 'bubble', size: 'mega',
-    header: { type: 'box', layout: 'horizontal', backgroundColor: '#163D36', paddingAll: '16px', contents: [
+    header: { type: 'box', layout: 'horizontal', backgroundColor: '#B9D6C5', paddingAll: '16px', contents: [
       { type: 'box', layout: 'vertical', flex: 4, contents: [
-        { type: 'text', text: 'The Health Data Flow', color: '#FFFFFF', weight: 'bold', size: 'md' },
-        { type: 'text', text: 'Health alert', color: '#B9D6C5', size: 'xs' }] },
+        { type: 'text', text: 'The Health Data Flow', color: '#163D36', weight: 'bold', size: 'md' },
+        { type: 'text', text: 'Health alert', color: '#2F5A4E', size: 'xs' }] },
       { type: 'box', layout: 'vertical', flex: 3, backgroundColor: s.c, cornerRadius: '20px', paddingAll: '6px', justifyContent: 'center', contents: [
         { type: 'text', text: s[lang], color: '#FFFFFF', weight: 'bold', size: 'sm', align: 'center' }] }] },
     body: { type: 'box', layout: 'vertical', paddingAll: '18px', backgroundColor: '#F8F7F2', borderColor: s.c, borderWidth: '4px', contents: body },
