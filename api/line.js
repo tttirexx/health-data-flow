@@ -10,9 +10,9 @@ const SEV = [
   { c: '#EF4444', en: 'Emergency', th: 'ฉุกเฉิน', ja: '緊急' }
 ];
 const LBL = {
-  en: { patient: 'Patient', time: 'Time', next: 'Next step', help: 'What helps', open: 'Open dashboard', foot: 'Simulated data · suggestion, not a diagnosis' },
-  th: { patient: 'ผู้ป่วย', time: 'เวลา', next: 'ขั้นตอนถัดไป', help: 'สิ่งที่ช่วยได้', open: 'เปิดแดชบอร์ด', foot: 'ข้อมูลจำลอง · เป็นคำแนะนำ ไม่ใช่การวินิจฉัย' },
-  ja: { patient: '患者', time: '時刻', next: '次の一歩', help: '役立つこと', open: 'ダッシュボードを開く', foot: '模擬データ・提案であり診断ではありません' }
+  en: { patient: 'Patient', time: 'Time', next: 'Next step', help: 'What helps', open: 'Open dashboard', foot: 'Simulated data · suggestion, not a diagnosis', live: 'Your own data · suggestion, not a diagnosis' },
+  th: { patient: 'ผู้ป่วย', time: 'เวลา', next: 'ขั้นตอนถัดไป', help: 'สิ่งที่ช่วยได้', open: 'เปิดแดชบอร์ด', foot: 'ข้อมูลจำลอง · เป็นคำแนะนำ ไม่ใช่การวินิจฉัย', live: 'ข้อมูลของคุณ · เป็นคำแนะนำ ไม่ใช่การวินิจฉัย' },
+  ja: { patient: '患者', time: '時刻', next: '次の一歩', help: '役立つこと', open: 'ダッシュボードを開く', foot: '模擬データ・提案であり診断ではありません', live: 'ご自身のデータ・提案であり診断ではありません' }
 };
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
 
@@ -39,14 +39,14 @@ function flex(p) {
     type: 'bubble', size: 'mega',
     header: { type: 'box', layout: 'horizontal', backgroundColor: '#B9D6C5', paddingAll: '16px', contents: [
       { type: 'box', layout: 'vertical', flex: 4, contents: [
-        { type: 'text', text: 'The Health Data Flow', color: '#163D36', weight: 'bold', size: 'md' },
+        { type: 'text', text: 'Everwell', color: '#163D36', weight: 'bold', size: 'md' },
         { type: 'text', text: 'Health alert', color: '#2F5A4E', size: 'xs' }] },
       { type: 'box', layout: 'vertical', flex: 3, backgroundColor: s.c, cornerRadius: '20px', paddingAll: '6px', justifyContent: 'center', contents: [
         { type: 'text', text: s[lang], color: '#FFFFFF', weight: 'bold', size: 'sm', align: 'center' }] }] },
     body: { type: 'box', layout: 'vertical', paddingAll: '18px', backgroundColor: '#F8F7F2', borderColor: s.c, borderWidth: '4px', contents: body },
     footer: { type: 'box', layout: 'vertical', spacing: 'sm', backgroundColor: '#F8F7F2', contents: [
       ...(p.url ? [{ type: 'button', style: 'primary', color: '#163D36', height: 'sm', action: { type: 'uri', label: L.open, uri: p.url } }] : []),
-      { type: 'text', text: L.foot, size: 'xxs', color: '#94A3B8', align: 'center', wrap: true }] }
+      { type: 'text', text: p.live ? L.live : L.foot, size: 'xxs', color: '#94A3B8', align: 'center', wrap: true }] }
   };
   return { type: 'flex', altText: clip(`[${s[lang]}] ${p.title} — ${p.patient}`, 400), contents: bubble };
 }
@@ -55,7 +55,7 @@ module.exports = async (req, res) => {
   const token = process.env.LINE_CHANNEL_ACCESS_TOKEN;
   const pass = process.env.DEMO_PASSCODE;
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method === 'GET') return res.status(200).json({ configured: !!token, passcodeRequired: !!pass, mode: process.env.LINE_TO_USER_ID ? 'push' : 'broadcast' });
+  if (req.method === 'GET') return res.status(200).json({ configured: !!token, passcodeRequired: !!pass, mode: process.env.LINE_TO_USER_ID ? (String(process.env.LINE_TO_USER_ID).includes(',') ? 'multicast' : 'push') : 'broadcast' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!token) return res.status(503).json({ error: 'LINE_CHANNEL_ACCESS_TOKEN is not set' });
   if (pass && req.headers['x-demo-passcode'] !== pass) return res.status(401).json({ error: 'passcode' });
@@ -65,15 +65,17 @@ module.exports = async (req, res) => {
   let url = clip(p.url || process.env.APP_URL || '', 900);
   if (!/^https:\/\//.test(url)) url = '';
   const msg = flex({ ...p, url });
-  const to = process.env.LINE_TO_USER_ID;
-  const endpoint = to ? 'https://api.line.me/v2/bot/message/push' : 'https://api.line.me/v2/bot/message/broadcast';
+  // LINE_TO_USER_ID: one ID (push), several IDs separated by commas (multicast), or empty (broadcast to all followers)
+  const ids = String(process.env.LINE_TO_USER_ID || '').split(/[\s,]+/).filter((x) => /^U[0-9a-f]{32}$/.test(x));
+  const to = ids.length === 1 ? ids[0] : null;
+  const endpoint = ids.length > 1 ? 'https://api.line.me/v2/bot/message/multicast' : to ? 'https://api.line.me/v2/bot/message/push' : 'https://api.line.me/v2/bot/message/broadcast';
   const r = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify(to ? { to, messages: [msg] } : { messages: [msg] })
+    body: JSON.stringify(ids.length > 1 ? { to: ids, messages: [msg] } : to ? { to, messages: [msg] } : { messages: [msg] })
   });
   const text = await r.text();
   if (!r.ok) return res.status(502).json({ error: 'LINE API error', status: r.status, detail: text.slice(0, 500) });
-  return res.status(200).json({ ok: true, mode: to ? 'push' : 'broadcast' });
+  return res.status(200).json({ ok: true, mode: ids.length > 1 ? 'multicast' : to ? 'push' : 'broadcast', recipients: ids.length || 'all' });
 };
 module.exports.flex = flex;

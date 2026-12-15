@@ -155,6 +155,7 @@
     const sdesc = { collect: ['Smartwatch, manual cuff, glucometer, caregiver notes', 'นาฬิกา เครื่องวัดความดัน เครื่องวัดน้ำตาล บันทึกผู้ดูแล', 'スマートウォッチ、手動血圧計、血糖計、介護者メモ'], verify: ['Range checks, device trust tags, personal 30-day baseline', 'ตรวจช่วงค่า ป้ายความน่าเชื่อถือ ค่าพื้นฐาน 30 วัน', '範囲チェック、機器の信頼タグ、本人の30日基準値'], govern: ['Patient owns it; role-based, revocable access', 'ผู้ป่วยเป็นเจ้าของ สิทธิ์ตามบทบาท เพิกถอนได้', '所有者は患者、役割ベースで取り消し可能なアクセス'], archive: ['Stored around the person, in MIMIC-IV tables', 'จัดเก็บรอบตัวบุคคลในตาราง MIMIC-IV', '施設ではなく人を中心にMIMIC-IVテーブルへ保存'], act: ['One plain-language next step for each role', 'ขั้นตอนถัดไปภาษาง่ายสำหรับแต่ละบทบาท', '役割ごとに分かりやすい次の一歩を1つ'] };
     return `<section class="hero">
       <div class="hero-t"><p class="kick">${t('tagline')}</p><h1>${t('appName')}</h1><p class="lead">${t('landingLead')}</p>
+        ${ACCOUNTS.on ? `<div class="realcta"><a class="btn pri" href="/app">${ic('user')}${L3('Create your own account', 'สร้างบัญชีของคุณเอง', '自分のアカウントを作成')}</a><a class="btn" href="/app#signin">${L3('Log in', 'เข้าสู่ระบบ', 'ログイン')}</a><small>${L3('Real sign-in. Your own data, private to you.', 'เข้าสู่ระบบจริง ข้อมูลของคุณเป็นส่วนตัว', '実際のログイン。あなたのデータはあなただけのもの。')}</small></div>` : ''}
         <div class="rec">${ic('db')}<div><small>${t('activeRecord')}</small><div class="rec-sw">${H.CASE_KEYS.map((k) => `<button data-act="case" data-v="${k}" class="${k === s.caseKey ? 'on' : ''}"><b>${esc(lang() === 'th' ? H.CASES[k].short_th : H.CASES[k].short)}</b><span>subject_id ${H.CASES[k].subject_id} · ${H.CASES[k].anchor_age}${H.CASES[k].gender} · ${[...new Set(H.rows('diagnoses_icd', H.CASES[k].subject_id).map((d) => d.icd_code))].filter((x) => ['M54.5', 'E11.9', 'I10', 'F03.90', 'I48.91', 'I50.9'].includes(x)).join(', ')}</span></button>`).join('')}</div></div></div>
       </div>
       <div class="flow">${stages.map((k, i) => `<div class="fl" style="--i:${i}"><b>${i + 1}</b><div><h4>${t(k)}</h4><p>${sdesc[k][LI()]}</p></div></div>`).join('')}<div class="fl-prot">${ic('lock')}<span>${t('protectLine')}</span></div></div>
@@ -794,6 +795,8 @@
       return true;
     } catch (e) { toast('LINE: ' + e.message, 'bad'); return false; }
   }
+  const ACCOUNTS = { on: false };
+  (async () => { try { if (!/^https?:$/.test(location.protocol)) return; const r = await fetch('/api/config', { headers: { accept: 'application/json' } }); if (!r.ok) return; const j = await r.json(); if (j && j.accounts) { ACCOUNTS.on = true; render(); } } catch (e) { } })();
   (async () => { try { if (!/^https?:$/.test(location.protocol)) return; const r = await fetch('/api/line', { headers: { accept: 'application/json' } }); if (!r.ok) return; const j = await r.json(); if (j && typeof j.configured === 'boolean') { LINE.st = j; try { LINE.pass = sessionStorage.getItem('hdf-line-pass') || ''; } catch (e) { } } } catch (e) { } })();
   // auto-send: only from the tab where the alert was raised
   function lineAuto() {
