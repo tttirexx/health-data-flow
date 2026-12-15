@@ -105,7 +105,7 @@
     if (s.role === 'family') persona = `<label class="cb-f"><span>${t('as')}</span><select data-ch="persona-family">${fam.map((id) => `<option value="${id}"${id === famSel ? ' selected' : ''}>${esc(nm(id))}</option>`).join('')}</select></label>`;
     if (s.role === 'clinician') persona = `<label class="cb-f"><span>${t('as')}</span><select data-ch="persona-clin">${clins.map((id) => `<option value="${id}"${id === s.persona.clinician ? ' selected' : ''}>${esc(nm(id))}</option>`).join('')}</select></label>`;
     return `<header class="cbar"><div class="cb-in">
-      <a class="brand" href="#start">${logo()}<span><b>${t('appName')}</b><small>${L3('Prototype control bar', 'แถบควบคุมต้นแบบ', 'プロトタイプ操作バー')}</small></span></a>
+      <a class="brand" href="#start" aria-label="Everwell">${brandMark()}<span><b class="wm"><img src="${(window.EW_BRAND || {}).wordmark || ''}" alt="Everwell" width="130" height="24"></b><small>${L3('Prototype control bar', 'แถบควบคุมต้นแบบ', 'プロトタイプ操作バー')}</small></span></a>
       <div class="cb-g">
         <div class="seg" role="group" aria-label="${t('role')}">
           ${['patient', 'family', 'clinician'].map((ro) => `<button data-act="role" data-v="${ro}" class="${s.role === ro ? 'on' : ''}">${ic(ro === 'patient' ? 'user' : ro === 'family' ? 'users' : 'steth')}<span>${t(ro === 'patient' ? 'patient' : ro === 'family' ? 'familyShort' : 'clinicianShort')}</span></button>`).join('')}
@@ -121,6 +121,7 @@
         <button class="cb-l" data-act="reset">${t('reset')}</button>
       </div></div></div></header>`;
   }
+  const brandMark = () => (window.EW_BRAND ? `<img class="logo ewlogo" src="${window.EW_BRAND.logo}" alt="" width="27" height="32">` : logo());
   const logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#E4EFE8"/><path d="M5 17h5l2.5-6 4 11 3-8 2 3H27" fill="none" stroke="#163D36" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   function pipelineStrip() {

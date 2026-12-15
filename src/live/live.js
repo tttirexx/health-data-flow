@@ -235,7 +235,7 @@
     drawChart();
   }
   function top() {
-    return `<header class="top"><a class="brand" href="${st.session ? '#home' : '#signin'}">${logo()}<span><b>Everwell</b><small>${L3('My health record', 'บันทึกสุขภาพของฉัน', 'わたしの健康記録')}</small></span></a>
+    return `<header class="top"><a class="brand" href="${st.session ? '#home' : '#signin'}" aria-label="Everwell">${window.EW_BRAND ? `<img class="logo" src="${window.EW_BRAND.logo}" alt="" width="29" height="34">` : logo()}<span><b class="wm">${window.EW_BRAND ? `<img src="${window.EW_BRAND.wordmark}" alt="Everwell" width="130" height="24">` : 'Everwell'}</b><small>${L3('My health record', 'บันทึกสุขภาพของฉัน', 'わたしの健康記録')}</small></span></a>
       <div class="langs" role="group" aria-label="Language">${['en', 'th', 'ja'].map((l) => `<button data-act="lang" data-v="${l}" class="${st.lang === l ? 'on' : ''}" lang="${l}">${{ en: 'EN', th: 'TH', ja: '日本語' }[l]}</button>`).join('')}</div></header>`;
   }
   const footer = () => `<p class="foot">${ic('lock')}${L3('Your rows are private to your account (row-level security) and sent over TLS. Suggestions, not a diagnosis. In an emergency call 1669.', 'ข้อมูลของคุณเห็นได้เฉพาะบัญชีคุณ (row-level security) และส่งผ่าน TLS เป็นคำแนะนำ ไม่ใช่การวินิจฉัย กรณีฉุกเฉินโทร 1669', 'データはあなたのアカウントだけが読めます（行レベルセキュリティ）、TLSで送信。提案であり診断ではありません。緊急時は1669へ。')} · <a href="/">${L3('Open the demo', 'เปิดเดโม', 'デモを開く')}</a></p>`;

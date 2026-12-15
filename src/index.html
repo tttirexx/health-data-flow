@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#B9D6C5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Health Data Flow">
-<title>The Health Data Flow</title>
+<meta name="apple-mobile-web-app-title" content="Everwell">
+<title>Everwell · The Health Data Flow</title>
 <meta name="claude:search" content="Clickable prototype of a home-to-hospital health data system with patient, family caregiver and clinician views. People switch roles and cases, log readings, mark medicines taken, simulate an acute event and watch it flow to every view, with access control and an audit log. Clean teal-and-mint clinical app look, like a patient portal or remote-monitoring dashboard, using simulated MIMIC-IV-style data.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -425,6 +425,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal2);font-weight:60
 .fl>b{background:var(--on);color:#fff}
 .mint-dark{background:var(--brand)}
 .realcta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px}.realcta small{flex-basis:100%;color:var(--on2)}
+.brand .wm{display:block;line-height:0;margin-bottom:3px}.brand .wm img{height:22px;width:auto}.ewlogo{width:auto;height:34px}
+@media(max-width:720px){.cbar .brand span{display:block}.brand .wm img{height:17px}.ewlogo{height:28px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
