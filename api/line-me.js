@@ -1,5 +1,5 @@
 // POST /api/line-me  { alert_id, test? }   Authorization: Bearer <Supabase access token of the signed-in person>
-// Sends an Act / Emergency alert as a Flex card from the Everwell LINE Official Account to the patient
+// Sends a Watch / Act / Emergency alert as a Flex card from the Everwell LINE Official Account to the patient
 // and to every active caregiver who linked LINE and left LINE alerts on. Doctors are not included.
 // Each link code is checked with the channel secret, so nobody can point alerts at a stranger.
 // With test: true only the caller gets it (the "Send a test alert" button).
@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
   const a = al.ok ? (await al.json())[0] : null;
   if (!a) return res.status(404).json({ error: 'alert' });
   if (a.line_sent && !test) return res.status(200).json({ ok: true, already: true, sent: 0 });
-  if (a.severity < 2) return res.status(400).json({ error: 'only Act and Emergency alerts are sent' });
+  if (a.severity < 1) return res.status(400).json({ error: 'normal readings are not sent' });
   const tr = await fetch(`${url}/rest/v1/rpc/alert_line_targets`, { method: 'POST', headers: H, body: JSON.stringify({ p_alert: alertId }) });
   if (!tr.ok) return res.status(tr.status === 401 ? 401 : 502).json({ error: 'targets', detail: (await tr.text()).slice(0, 200) });
   const rows = (await tr.json()) || [];

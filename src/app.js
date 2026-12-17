@@ -140,10 +140,10 @@
     const s = S();
     const c = H.case();
     const fam = H.person(H.FAMILY_DEFAULT[s.caseKey]);
-    const card = (role, icon, who, sub, quote, extra) => `<article class="rcard r-${role}">
+    const card = (role, icon, who, sub, quote, extra) => `<article class="rcard r-${role}" data-act="enter" data-v="${role}" role="button" tabindex="0" aria-label="${esc(t(role === 'patient' ? 'patient' : role === 'family' ? 'family' : 'clinician'))}">
       <div class="rc-top">${ic(icon, 'big')}<h3>${t(role === 'patient' ? 'patient' : role === 'family' ? 'family' : 'clinician')}</h3></div>
       <blockquote>“${quote}”</blockquote>${extra || ''}
-      <button class="btn pri" data-act="enter" data-v="${role}">${t('enterAs')} ${t(role === 'patient' ? 'patient' : role === 'family' ? 'familyShort' : 'clinicianShort')} ${ic('arrow')}</button></article>`;
+      <span class="rc-go" aria-hidden="true">${ic('arrow')}</span></article>`;
     const stages = ['collect', 'verify', 'govern', 'archive', 'act'];
     const sdesc = { collect: ['Smartwatch, manual cuff, glucometer, caregiver notes', 'นาฬิกา เครื่องวัดความดัน เครื่องวัดน้ำตาล บันทึกผู้ดูแล', 'スマートウォッチ、手動血圧計、血糖計、介護者メモ'], verify: ['Range checks, device trust tags, personal 30-day baseline', 'ตรวจช่วงค่า ป้ายความน่าเชื่อถือ ค่าพื้นฐาน 30 วัน', '範囲チェック、機器の信頼タグ、本人の30日基準値'], govern: ['Patient owns it; role-based, revocable access', 'ผู้ป่วยเป็นเจ้าของ สิทธิ์ตามบทบาท เพิกถอนได้', '所有者は患者、役割ベースで取り消し可能なアクセス'], archive: ['Stored around the person, in MIMIC-IV tables', 'จัดเก็บรอบตัวบุคคลในตาราง MIMIC-IV', '施設ではなく人を中心にMIMIC-IVテーブルへ保存'], act: ['One plain-language next step for each role', 'ขั้นตอนถัดไปภาษาง่ายสำหรับแต่ละบทบาท', '役割ごとに分かりやすい次の一歩を1つ'] };
     return `<section class="hero">
@@ -997,7 +997,7 @@
     if (fn) fn(f, e.submitter);
   });
   document.addEventListener('change', (e) => { const el = e.target.closest('[data-ch]'); if (el && C[el.dataset.ch]) C[el.dataset.ch](el); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.modal) A.close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.modal) A.close(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } });
   window.addEventListener('hashchange', () => { UI.modal = null; render(); window.scrollTo(0, 0); });
   H.on((src) => { if (src === 'local') lineAuto(); render(); });
   render();
