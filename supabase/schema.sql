@@ -201,3 +201,45 @@ grant select, insert on public.audit_view_logs to authenticated;
 grant select, delete on public.care_team to authenticated;
 grant update (active, updated_at) on public.care_team to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
+
+-- ============ Caregivers can add logs (added 17 Dec 2026; safe to run again) ============
+-- An active caregiver may add readings, medicine doses, care notes and alerts to the patient's record.
+-- They cannot delete anything or change medicines. Doctors stay read-only. Each row records who entered it.
+create or replace function public.can_care(p_patient uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.care_team where patient_id = p_patient and viewer_id = auth.uid() and active and viewer_role = 'caregiver');
+$$;
+revoke all on function public.can_care(uuid) from public, anon;
+grant execute on function public.can_care(uuid) to authenticated;
+
+alter table public.chartevents add column if not exists entered_by uuid default auth.uid();
+alter table public.emar add column if not exists entered_by uuid default auth.uid();
+
+create table if not exists public.care_logs (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  entered_by uuid not null default auth.uid(),
+  time timestamptz not null default now(),
+  kind text not null check (char_length(kind) <= 30),
+  value text check (char_length(value) <= 80),
+  note text check (char_length(note) <= 500)
+);
+create index if not exists care_logs_user_time on public.care_logs (user_id, time desc);
+alter table public.care_logs enable row level security;
+drop policy if exists own_rows on public.care_logs;
+drop policy if exists team_read on public.care_logs;
+create policy own_rows on public.care_logs for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy team_read on public.care_logs for select to authenticated using (public.has_access(user_id));
+grant select, insert, update, delete on public.care_logs to authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['chartevents','emar','alerts','care_logs'] loop
+    execute format('drop policy if exists care_add on public.%I', t);
+    execute format('create policy care_add on public.%I for insert to authenticated with check (public.can_care(user_id))', t);
+  end loop;
+end $$;
+drop policy if exists care_update on public.alerts;
+create policy care_update on public.alerts for update to authenticated using (public.can_care(user_id)) with check (public.can_care(user_id));
+grant usage, select on all sequences in schema public to authenticated;

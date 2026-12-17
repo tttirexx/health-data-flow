@@ -33,7 +33,9 @@
     lock: 'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4', info: 'M12 22a10 10 0 100-20 10 10 0 000 20zM12 16v-4M12 8h.01', x: 'M6 6l12 12M18 6L6 18', msg: 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.4A8 8 0 1121 12z',
     out: 'M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3', file: 'M6 2h9l5 5v15H6zM14 2v6h6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
     users: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7.5M22 21a7 7 0 00-5-6.7', steth: 'M6 3v6a5 5 0 0010 0V3M11 14v2a5 5 0 0010 0v-2M21 12a2 2 0 100-4 2 2 0 000 4z', shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
-    phone: 'M5 3h4l2 5-2.5 1.5a11 11 0 005 5L15 12l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2', play: 'M8 5l11 7-11 7z'
+    phone: 'M5 3h4l2 5-2.5 1.5a11 11 0 005 5L15 12l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2', play: 'M8 5l11 7-11 7z',
+    meal: 'M7 3v8a2 2 0 004 0V3M9 11v10M16 3c-2 2-2 6 0 8v10', bed: 'M3 18V8M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5M7 12a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',
+    back: 'M12 2.5a2 2 0 100 4 2 2 0 000-4zM10 21l1-6-2-4 1-3.5M14 21l-1-6 1.5-3.5L13 8M8 11l2.5-3h3l2 2.5', walk: 'M13 4a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM9 21l3-7 3 3v4M7 11l3-4 4 1 2 4M12 14l-2-3'
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || P.info}"/></svg>`;
   const logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#163D36"/><path d="M5 17h5l2.5-6 4 11 3-8 2 3H27" fill="none" stroke="#B9D6C5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -115,6 +117,19 @@
   const ROLES = { patient: ['Patient', 'ผู้ป่วย', '患者', 'user'], caregiver: ['Caregiver', 'ผู้ดูแล', '介護者', 'users'], doctor: ['Doctor', 'แพทย์', '医師', 'steth'] };
   const roleName = (r) => { const x = ROLES[r] || ROLES.patient; return L3(x[0], x[1], x[2]); };
   const ro = () => st.role !== 'patient';
+  // who can add to the record being shown: the patient, or a caregiver they have switched on
+  const cw = () => st.role === 'patient' || (st.role === 'caregiver' && !!st.viewing);
+  const rid = () => (st.role === 'patient' ? uid() : st.viewing);
+  const CARE = [['eat', 'meal', ['Eating properly', 'กินได้ดี', 'しっかり食べた']], ['restless', 'alert', ['Restless / irritable', 'กระสับกระส่าย/หงุดหงิด', '落ち着きがない / いらいら']], ['night', 'bed', ['Night waking', 'ตื่นกลางคืน', '夜中に起きる']], ['backpain', 'back', ['Back pain', 'ปวดหลัง', '腰痛']], ['fall', 'walk', ['Fall / wandering risk', 'เสี่ยงหกล้ม/เดินหาย', '転倒 / 徘徊リスク']]];
+  const careName = (k) => { const c = CARE.find((x) => x[0] === k); return c ? L3(...c[2]) : L3('Other', 'อื่นๆ', 'その他'); };
+  const careIcon = (k) => { const c = CARE.find((x) => x[0] === k); return c ? c[1] : 'plus'; };
+  // name of whoever entered a row: you, the patient, or a caregiver from the team list
+  const byName = (id) => {
+    if (!id || id === uid()) return L3('you', 'คุณ', 'あなた');
+    if (id === st.viewing) { const p = pat(); return (p && p.display_name) || L3('the patient', 'ผู้ป่วย', '本人'); }
+    const n = st.names[id] || st.team.find((m) => m.viewer_id === id);
+    return (n && n.display_name) || L3('caregiver', 'ผู้ดูแล', '介護者');
+  };
   const pat = () => (st.role === 'patient' ? st.profile : st.patients.find((p) => p.user_id === st.viewing)) || null;
   async function loadAll() {
     const pr = await api.sel('profiles', `select=*&user_id=eq.${uid()}&limit=1`);
@@ -137,7 +152,7 @@
     } else {
       st.patients = (await api.rpc('patient_list')) || [];
       if (!st.patients.some((p) => p.user_id === st.viewing)) st.viewing = st.patients[0] ? st.patients[0].user_id : null;
-      if (st.viewing) await loadRecord(st.viewing); else { st.readings = []; st.rx = []; st.emar = []; st.alerts = []; }
+      if (st.viewing) await loadRecord(st.viewing); else { st.readings = []; st.rx = []; st.emar = []; st.alerts = []; st.care = []; }
       st.audit = [];
     }
     persist();
@@ -145,15 +160,17 @@
   }
   async function loadRecord(pid) {
     const since = new Date(Date.now() - 90 * DAY).toISOString(), u = `user_id=eq.${pid}`;
-    const [rd, rx, em, al] = await Promise.all([
+    const [rd, rx, em, al, cl] = await Promise.all([
       api.sel('chartevents', `select=*&${u}&charttime=gte.${since}&order=charttime.desc&limit=2000`),
       api.sel('prescriptions', `select=*&${u}&order=starttime.asc`),
       api.sel('emar', `select=*&${u}&charttime=gte.${new Date(Date.now() - 31 * DAY).toISOString()}&order=charttime.desc`),
-      api.sel('alerts', `select=*&${u}&order=time.desc&limit=50`)
+      api.sel('alerts', `select=*&${u}&order=time.desc&limit=50`),
+      api.sel('care_logs', `select=*&${u}&time=gte.${new Date(Date.now() - 31 * DAY).toISOString()}&order=time.desc&limit=200`).catch(() => [])
     ]);
     st.readings = (rd || []).map((r) => ({ ...r, t: Date.parse(r.charttime), k: BY_ITEM[r.itemid], v: Number(r.valuenum) })).filter((r) => r.k).sort((a, b) => b.t - a.t || b.id - a.id);
     st.rx = rx || []; st.emar = (em || []).map((e) => ({ ...e, t: Date.parse(e.charttime), sch: e.scheduletime ? Date.parse(e.scheduletime) : null }));
     st.alerts = (al || []).map((a) => ({ ...a, t: Date.parse(a.time) }));
+    st.care = (cl || []).map((c) => ({ ...c, t: Date.parse(c.time) }));
   }
   // a caregiver or doctor opening a section is written to the patient's access log (once per section per visit)
   function logView(section) {
@@ -252,7 +269,7 @@
   // ---------- routing ----------
   const AUTH_VIEWS = ['signin', 'signup', 'forgot', 'reset'];
   const V = { patients: [vPatients, 'users', ['Patients', 'ผู้ป่วย', '患者一覧']], home: [vHome, 'home', ['Home', 'หน้าหลัก', 'ホーム'], 'Summary'], log: [vLog, 'plus', ['Log', 'บันทึก', '記録']], meds: [vMeds, 'pill', ['Medicines', 'ยา', '薬'], 'Medicines'], history: [vHistory, 'chart', ['History', 'ประวัติ', '履歴'], 'History'], sharing: [vSharing, 'shield', ['Sharing', 'การแชร์', '共有']], profile: [vProfile, 'user', ['Profile', 'โปรไฟล์', 'プロフィール']] };
-  const VIEWS_FOR = { patient: ['home', 'log', 'meds', 'history', 'sharing', 'profile'], caregiver: ['home', 'meds', 'history', 'profile'], doctor: ['patients', 'home', 'meds', 'history', 'profile'] };
+  const VIEWS_FOR = { patient: ['home', 'log', 'meds', 'history', 'sharing', 'profile'], caregiver: ['home', 'log', 'meds', 'history', 'profile'], doctor: ['patients', 'home', 'meds', 'history', 'profile'] };
   const route = () => (location.hash || '').replace('#', '').split('?')[0];
   const go = (r) => { if (route() !== r) location.hash = r; else render(); };
 
@@ -340,13 +357,13 @@
       return `<div class="card status s0"><div class="row" style="justify-content:space-between">${sevBadge(0)}<small>${l ? L3('Last reading ', 'ค่าล่าสุด ', '最新の測定 ') + fDT(l.t) : ''}</small></div>
         <h2 style="margin-top:8px">${l ? L3('All good', 'ปกติดี', '良好') : L3('Welcome! Log your first reading', 'ยินดีต้อนรับ! บันทึกค่าแรกของคุณ', 'ようこそ！最初の測定を記録しましょう')}</h2>
         <p class="muted">${l ? L3('No active alerts. Your latest readings are in range.', 'ไม่มีการแจ้งเตือน ค่าล่าสุดอยู่ในเกณฑ์', 'アラートはありません。最新の値は範囲内です。') : L3('After about a week of readings, Everwell also learns what is normal for you.', 'หลังบันทึกประมาณหนึ่งสัปดาห์ ระบบจะเรียนรู้ค่าปกติของคุณด้วย', '1週間ほど記録すると、あなたの「いつも」も学習します。')}</p>
-        ${ro() ? '' : `<a class="btn pri" href="#log">${ic('plus')}${L3('Log a reading', 'บันทึกค่า', '測定を記録')}</a>`}</div>`;
+        ${cw() ? `<a class="btn pri" href="#log">${ic('plus')}${L3('Log a reading', 'บันทึกค่า', '測定を記録')}</a>` : ''}</div>`;
     }
     const at = alertText(a);
     return `<div class="card status s${a.severity}"><div class="row" style="justify-content:space-between">${sevBadge(a.severity)}<small>${fDT(a.t)}</small></div>
       <h2 style="margin-top:8px">${esc(at.title)}</h2><p>${esc(at.msg)}</p>
       <div class="next"><small>${L3('Next step', 'ขั้นตอนถัดไป', '次の一歩')}</small><b>${esc(at.action)}</b></div>
-      <div class="row">${ro() ? '' : `<a class="btn pri" href="#log">${ic('plus')}${L3('Log a re-test', 'บันทึกค่าวัดซ้ำ', '再測定を記録')}</a><button class="btn" data-act="resolve" data-v="${a.id}">${ic('check')}${L3('Mark as handled', 'ทำเครื่องหมายว่าจัดการแล้ว', '対応済みにする')}</button>`}
+      <div class="row">${!cw() ? '' : `<a class="btn pri" href="#log">${ic('plus')}${L3('Log a re-test', 'บันทึกค่าวัดซ้ำ', '再測定を記録')}</a><button class="btn" data-act="resolve" data-v="${a.id}">${ic('check')}${L3('Mark as handled', 'ทำเครื่องหมายว่าจัดการแล้ว', '対応済みにする')}</button>`}
       ${a.severity >= 3 ? `<a class="btn danger solid" href="tel:1669">${ic('phone')}1669</a>` : ''}</div>
       ${a.line_sent ? `<p class="fine" style="margin-top:8px">${ic('msg')}${L3('Sent to your LINE', 'ส่งไปที่ LINE ของคุณแล้ว', 'LINEに送信済み')}</p>` : ''}</div>`;
   }
@@ -362,19 +379,31 @@
       <div class="tiles" style="margin-bottom:14px">${tiles.join('')}</div>
       <div class="grid"><div class="card"><div class="row" style="justify-content:space-between"><h3>${L3('Today’s medicines', 'ยาวันนี้', '今日の薬')}</h3><small>${doses.length ? `${done}/${doses.length}` : ''}</small></div>
         ${doses.length ? doses.map(doseRow).join('') : `<p class="muted">${L3('No scheduled medicines yet.', 'ยังไม่มียาตามเวลา', '予定された薬はまだありません。')}</p>${ro() ? '' : `<a class="btn sm" href="#meds">${ic('plus')}${L3('Add a medicine', 'เพิ่มยา', '薬を追加')}</a>`}`}</div>
-      <div class="card"><h3>${L3('Recent alerts', 'การแจ้งเตือนล่าสุด', '最近のアラート')}</h3>${st.alerts.length ? `<ul class="list">${st.alerts.slice(0, 5).map((a) => `<li><span>${sevBadge(a.severity)} ${esc(alertText(a).title)}</span><small>${fDT(a.t)}${a.status === 'resolved' ? ' · ' + L3('handled', 'จัดการแล้ว', '対応済') : ''}</small></li>`).join('')}</ul>` : `<p class="muted">${L3('None yet.', 'ยังไม่มี', 'まだありません。')}</p>`}</div></div>`;
+      <div class="card"><h3>${L3('Recent alerts', 'การแจ้งเตือนล่าสุด', '最近のアラート')}</h3>${st.alerts.length ? `<ul class="list">${st.alerts.slice(0, 5).map((a) => `<li><span>${sevBadge(a.severity)} ${esc(alertText(a).title)}</span><small>${fDT(a.t)}${a.status === 'resolved' ? ' · ' + L3('handled', 'จัดการแล้ว', '対応済') : ''}</small></li>`).join('')}</ul>` : `<p class="muted">${L3('None yet.', 'ยังไม่มี', 'まだありません。')}</p>`}</div></div>
+      ${careCard(true)}`;
+  }
+  function careCard(home) {
+    const since = Date.now() - (home ? DAY : 7 * DAY), rows = (st.care || []).filter((c) => c.t >= since);
+    if (home && !rows.length && !cw()) return '';
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h3>${home ? L3('Care notes today', 'บันทึกการดูแลวันนี้', '今日の介護メモ') : L3('Care notes this week', 'บันทึกการดูแลสัปดาห์นี้', '今週の介護メモ')}</h3>${home && cw() ? `<a class="btn sm" href="#log">${ic('plus')}${L3('Add', 'เพิ่ม', '追加')}</a>` : ''}</div>
+      ${rows.length ? `<ul class="list">${rows.slice(0, 30).map((c) => `<li><span>${ic(careIcon(c.kind))} <b>${esc(c.kind === 'other' ? (c.value || careName('other')) : careName(c.kind) + (c.value ? ': ' + c.value : ''))}</b>${c.note ? '<br><small>' + esc(c.note) + '</small>' : ''}</span><small>${fDT(c.t)} · ${esc(L3('by ', 'โดย ', '記録: '))}${esc(byName(c.entered_by))}</small></li>`).join('')}</ul>` : `<p class="muted">${L3('Nothing noted yet.', 'ยังไม่มีบันทึก', 'まだ記録はありません。')}</p>`}</div>`;
   }
   function doseRow(d) {
     const rx = d.rx; const label = `${esc(rx.drug)} ${esc(rx.dose_val_rx || '')} ${esc(rx.dose_unit_rx || '')}`;
     const state = d.e ? (d.e.event_txt === 'Administered' ? `<span class="taken">${ic('check')} ${L3('Taken', 'กินแล้ว', '服用済')} ${fT(d.e.t)}</span>` : `<span class="missed">${L3('Skipped', 'ข้าม', 'スキップ')}</span>`)
-      : ro() ? `<span class="muted">${d.sch < Date.now() ? L3('Not recorded', 'ยังไม่บันทึก', '未記録') : L3('Due', 'ถึงเวลา', '予定')}</span>` : `<span class="row"><button class="btn sm pri" data-act="take" data-rx="${rx.id}" data-sch="${d.sch}">${L3('Take', 'กิน', '服用')}</button><button class="btn sm" data-act="skip" data-rx="${rx.id}" data-sch="${d.sch}">${L3('Skip', 'ข้าม', 'スキップ')}</button></span>`;
+      : !cw() ? `<span class="muted">${d.sch < Date.now() ? L3('Not recorded', 'ยังไม่บันทึก', '未記録') : L3('Due', 'ถึงเวลา', '予定')}</span>` : `<span class="row"><button class="btn sm pri" data-act="take" data-rx="${rx.id}" data-sch="${d.sch}">${L3('Take', 'กิน', '服用')}</button><button class="btn sm" data-act="skip" data-rx="${rx.id}" data-sch="${d.sch}">${L3('Skip', 'ข้าม', 'スキップ')}</button></span>`;
     return `<div class="dose"><span><span class="tm">${esc(d.slot)}</span> <b>${label}</b> <small>${esc(slotName(d.slot))}</small></span>${state}</div>`;
   }
   function vLog() {
     const res = st.last; st.last = null;
     const num = (k, extra) => `<label class="f"><span>${esc(mn(k))} <small>${esc(M[k].uom)}</small></span><input type="number" inputmode="decimal" name="${k}" step="${M[k].step || '1'}" min="${M[k].range[0]}" max="${M[k].range[1]}" ${extra || ''}></label>`;
-    return `<h1>${L3('Log a reading', 'บันทึกค่าสุขภาพ', '測定を記録')}</h1>
+    if (!cw()) return vNoPatients();
+    const who = st.role === 'caregiver' ? `<p class="muted">${L3('You are adding to the record of ', 'คุณกำลังบันทึกให้ ', '記録先：')}<b>${esc((pat() && pat().display_name) || '—')}</b></p>` : '';
+    return `<h1>${L3('Log a reading', 'บันทึกค่าสุขภาพ', '測定を記録')}</h1>${who}
       ${res ? resultCard(res) : ''}
+      <div class="card"><h3>${L3('Daily care quick-log', 'บันทึกการดูแลประจำวัน', '毎日の介護クイック記録')}</h3><p class="muted">${L3('One tap to note how today is going.', 'แตะครั้งเดียวเพื่อบันทึกอาการวันนี้', 'ワンタップで今日の様子を記録。')}</p>
+        <div class="ql">${CARE.map((c) => `<button type="button" data-act="care" data-v="${c[0]}">${ic(c[1])}<span>${esc(L3(...c[2]))}</span></button>`).join('')}<button type="button" class="ql-add" data-act="care" data-v="other">${ic('plus')}<span>${L3('Add your own', 'เพิ่มเอง', '自由に追加')}</span></button></div></div>
+      ${careCard(false)}
       <form class="card" data-form="log">
         <p class="muted">${L3('Fill in only what you measured.', 'กรอกเฉพาะค่าที่วัด', '測ったものだけ入力してください。')}</p>
         <div class="two">${num('sbp')}${num('dbp')}</div>
@@ -402,7 +431,7 @@
     return `<h1>${L3('Medicines', 'ยา', '薬')}</h1>${flash()}
       <div class="grid"><div class="card"><div class="row" style="justify-content:space-between"><h3>${L3('Today', 'วันนี้', '今日')}</h3>${adh != null ? `<small>${L3('Last 7 days', '7 วันล่าสุด', '過去7日')}: <b>${adh}%</b></small>` : ''}</div>
         ${todayDoses().map(doseRow).join('') || `<p class="muted">${L3('Nothing scheduled today.', 'วันนี้ไม่มียาตามเวลา', '今日の予定はありません。')}</p>`}
-        ${active.filter((r) => r.prn).map((rx) => { const last = st.emar.find((e) => e.prescription_id === rx.id && e.event_txt === 'Administered'); return `<div class="dose"><span><span class="tm">PRN</span> <b>${esc(rx.drug)} ${esc(rx.dose_val_rx || '')} ${esc(rx.dose_unit_rx || '')}</b> <small>${last ? L3('last ', 'ล่าสุด ', '前回 ') + fDT(last.t) : ''}</small></span>${ro() ? '' : `<button class="btn sm" data-act="take" data-rx="${rx.id}">${L3('Took one', 'กินแล้ว 1 ครั้ง', '1回服用')}</button>`}</div>`; }).join('')}</div>
+        ${active.filter((r) => r.prn).map((rx) => { const last = st.emar.find((e) => e.prescription_id === rx.id && e.event_txt === 'Administered'); return `<div class="dose"><span><span class="tm">PRN</span> <b>${esc(rx.drug)} ${esc(rx.dose_val_rx || '')} ${esc(rx.dose_unit_rx || '')}</b> <small>${last ? L3('last ', 'ล่าสุด ', '前回 ') + fDT(last.t) : ''}</small></span>${!cw() ? '' : `<button class="btn sm" data-act="take" data-rx="${rx.id}">${L3('Took one', 'กินแล้ว 1 ครั้ง', '1回服用')}</button>`}</div>`; }).join('')}</div>
       <div class="card"><h3>${L3('My medicine list', 'รายการยาของฉัน', '薬のリスト')}</h3>
         ${active.length ? `<ul class="list">${active.map((r) => `<li><span><b>${esc(r.drug)}</b> ${esc(r.dose_val_rx || '')} ${esc(r.dose_unit_rx || '')}<br><small>${r.prn ? L3('When needed', 'เมื่อมีอาการ', '必要時') : (r.slots || []).map(slotName).join(' · ')}${r.plain ? ' · ' + esc(r.plain) : ''}</small></span>${ro() ? '' : `<button class="btn sm danger" data-act="stop" data-v="${r.id}">${L3('Stop', 'หยุดยา', '中止')}</button>`}</li>`).join('')}</ul>` : `<p class="muted">${L3('No medicines yet.', 'ยังไม่มียา', 'まだ薬はありません。')}</p>`}
         ${stopped.length ? `<details><summary>${L3('Stopped', 'หยุดแล้ว', '中止済み')} (${stopped.length})</summary><ul class="list">${stopped.map((r) => `<li><span>${esc(r.drug)} ${esc(r.dose_val_rx || '')} ${esc(r.dose_unit_rx || '')}</span><small>${fD(Date.parse(r.stoptime))}</small></li>`).join('')}</ul></details>` : ''}</div></div>
@@ -575,6 +604,7 @@
       st.flash = { kind: 'ok', msg: L3('Password updated.', 'อัปเดตรหัสผ่านแล้ว', 'パスワードを更新しました。') }; go('home');
     }),
     log: (fd) => guard(async () => {
+      if (!cw()) throw new Error(L3('You can’t add to this record.', 'คุณเพิ่มข้อมูลในบันทึกนี้ไม่ได้', 'この記録には追加できません。'));
       const when = fd.get('when') ? new Date(fd.get('when')).getTime() : Date.now();
       if (!isFinite(when) || when > Date.now() + 5 * MIN) throw new Error(L3('The time can’t be in the future.', 'เวลาต้องไม่เป็นอนาคต', '未来の日時は入力できません。'));
       const src = SOURCES[fd.get('src')] ? fd.get('src') : 'other';
@@ -583,21 +613,21 @@
       if (!Object.keys(vals).length) throw new Error(rejected.length ? L3('Those values are outside what is possible. Please check and try again.', 'ค่าที่กรอกเป็นไปไม่ได้ กรุณาตรวจสอบอีกครั้ง', 'ありえない値です。確認してください。') : L3('Enter at least one value.', 'กรอกอย่างน้อยหนึ่งค่า', '少なくとも1つ入力してください。'));
       const ev = evaluate(vals, when);
       const note = String(fd.get('note') || '').slice(0, 500) || null;
-      const rows = Object.keys(vals).map((k) => ({ user_id: uid(), charttime: new Date(when).toISOString(), itemid: M[k].itemid, value: String(vals[k]), valuenum: vals[k], valueuom: M[k].uom, source: k === 'pain' ? 'self-report' : src, verification: ver[k], note }));
+      const rows = Object.keys(vals).map((k) => ({ user_id: rid(), charttime: new Date(when).toISOString(), itemid: M[k].itemid, value: String(vals[k]), valuenum: vals[k], valueuom: M[k].uom, source: k === 'pain' ? 'self-report' : src, verification: ver[k], note }));
       const saved = await api.ins('chartevents', rows);
       (saved || []).forEach((r) => st.readings.push({ ...r, t: Date.parse(r.charttime), k: BY_ITEM[r.itemid], v: Number(r.valuenum) }));
       st.readings.sort((a, b) => b.t - a.t || b.id - a.id);
       const ns = nextStep(ev); let line = '';
       if (ev.sev >= 1) {
         const old = st.alerts.filter((a) => a.status === 'active');
-        if (old.length) { await api.upd('alerts', 'status=eq.active', { status: 'resolved' }); old.forEach((a) => (a.status = 'resolved')); }
-        const ar = await api.ins('alerts', { user_id: uid(), time: new Date(when).toISOString(), severity: ev.sev, title: ns.title, msg: ns.msg, action: ns.action, items: ev.items.map((i) => ({ k: i.k, v: i.v, tier: i.tier, dir: i.dir, z: Math.round(i.z * 100) / 100, u: i.unusual, bm: i.base ? Math.round(i.base.mean * 10) / 10 : null })) });
+        if (old.length) { await api.upd('alerts', `user_id=eq.${rid()}&status=eq.active`, { status: 'resolved' }); old.forEach((a) => (a.status = 'resolved')); }
+        const ar = await api.ins('alerts', { user_id: rid(), time: new Date(when).toISOString(), severity: ev.sev, title: ns.title, msg: ns.msg, action: ns.action, items: ev.items.map((i) => ({ k: i.k, v: i.v, tier: i.tier, dir: i.dir, z: Math.round(i.z * 100) / 100, u: i.unusual, bm: i.base ? Math.round(i.base.mean * 10) / 10 : null })) });
         const a = { ...ar[0], t: Date.parse(ar[0].time) }; st.alerts.unshift(a);
         line = await sendLine(a);
       } else {
         // a normal re-test closes the open alert
         const open = st.alerts.filter((a) => a.status === 'active' && a.t <= when);
-        if (open.length) { await api.upd('alerts', `status=eq.active&time=lte.${new Date(when).toISOString()}`, { status: 'resolved' }); open.forEach((a) => (a.status = 'resolved')); }
+        if (open.length) { await api.upd('alerts', `user_id=eq.${rid()}&status=eq.active&time=lte.${new Date(when).toISOString()}`, { status: 'resolved' }); open.forEach((a) => (a.status = 'resolved')); }
       }
       st.last = { ev, ns, t: when, ver, rejected, line };
       window.scrollTo(0, 0);
@@ -638,6 +668,15 @@
     unshare: (el) => { const m = st.team.find((x) => x.id === Number(el.dataset.v)); if (!m) return; st.modal = `<h3>${L3('Remove', 'นำออก', '削除')} ${esc(m.display_name || m.email)}?</h3><p class="muted">${L3('They lose access now. You can add them again later.', 'เขาจะหมดสิทธิ์ทันที และเพิ่มกลับได้ภายหลัง', 'すぐにアクセスできなくなります。後で再追加できます。')}</p><div class="row"><button class="btn danger solid" data-act="unshare-go" data-v="${m.id}">${L3('Remove', 'นำออก', '削除')}</button><button class="btn" data-act="close">${L3('Cancel', 'ยกเลิก', 'キャンセル')}</button></div>`; renderOverlays(); },
     'unshare-go': (el) => { st.modal = null; guard(async () => { const id = Number(el.dataset.v); const m = st.team.find((x) => x.id === id); await api.del('care_team', `id=eq.${id}`); st.team = st.team.filter((x) => x.id !== id); await audit('Sharing', 'remove ' + ((m && (m.display_name || m.email)) || '')); }); },
     resolve: (el) => guard(async () => { await api.upd('alerts', `id=eq.${Number(el.dataset.v)}`, { status: 'resolved' }); const a = st.alerts.find((x) => x.id === Number(el.dataset.v)); if (a) a.status = 'resolved'; }),
+    care: (el) => {
+      const k = el.dataset.v, other = k === 'other';
+      st.modal = `<h3>${ic(careIcon(k))} ${esc(other ? L3('Add your own entry', 'เพิ่มรายการเอง', '自由に追加') : careName(k))}</h3>
+        <form data-form="care"><input type="hidden" name="kind" value="${esc(k)}">
+        ${other ? `<label class="f"><span>${L3('What happened?', 'เกิดอะไรขึ้น', '何がありましたか？')}</span><input type="text" name="val" maxlength="80" required></label>` : ''}
+        <label class="f"><span>${L3('Note', 'หมายเหตุ', 'メモ')} <small>${L3('(optional)', '(ไม่บังคับ)', '（任意）')}</small></span><textarea name="note" maxlength="500"></textarea></label>
+        <div class="row"><button class="btn pri" type="submit">${L3('Save', 'บันทึก', '保存')}</button><button class="btn" type="button" data-act="close">${L3('Cancel', 'ยกเลิก', 'キャンセル')}</button></div></form>`;
+      renderOverlays(); const f = document.querySelector('form[data-form=care] input[name=val], form[data-form=care] textarea'); if (f) f.focus();
+    },
     take: (el) => takeDose(el, 'Administered'),
     skip: (el) => takeDose(el, 'Not Given'),
     stop: (el) => guard(async () => { const r = await api.upd('prescriptions', `id=eq.${Number(el.dataset.v)}`, { stoptime: new Date().toISOString() }); const i = st.rx.findIndex((x) => x.id === Number(el.dataset.v)); if (i >= 0 && r[0]) st.rx[i] = r[0]; }),
@@ -669,8 +708,19 @@
     }),
     'line-unlink': () => guard(async () => { const r = await api.upd('profiles', `user_id=eq.${uid()}`, { line_link: null, line_alerts: false }); st.profile = r[0] || st.profile; await audit('LINE alerts', 'unlink'); })
   };
+  F.care = (fd) => {
+    const kind = CARE.some((c) => c[0] === fd.get('kind')) ? fd.get('kind') : 'other';
+    const value = String(fd.get('val') || '').trim().slice(0, 80) || null, note = String(fd.get('note') || '').trim().slice(0, 500) || null;
+    if (kind === 'other' && !value) { toast(L3('Write what happened.', 'เขียนว่าเกิดอะไรขึ้น', '内容を入力してください。'), 'err'); return; }
+    st.modal = null; guard(async () => {
+      if (!cw()) throw new Error(L3('You can’t add to this record.', 'คุณเพิ่มข้อมูลในบันทึกนี้ไม่ได้', 'この記録には追加できません。'));
+      const r = await api.ins('care_logs', { user_id: rid(), kind, value, note });
+      st.care = st.care || []; st.care.unshift({ ...r[0], t: Date.parse(r[0].time) });
+      toast(L3('Saved', 'บันทึกแล้ว', '保存しました'), 'ok');
+    });
+  };
   F.wipe = (fd) => { if (String(fd.get('confirm')).trim().toUpperCase() !== 'DELETE') { toast(L3('Type DELETE to confirm.', 'พิมพ์ DELETE เพื่อยืนยัน', '確認のためDELETEと入力してください。'), 'err'); return; } st.modal = null; guard(async () => {
-    for (const t of ['emar', 'alerts', 'chartevents', 'prescriptions']) await api.del(t, `user_id=eq.${uid()}`);
+    for (const t of ['emar', 'alerts', 'chartevents', 'prescriptions', 'care_logs']) await api.del(t, `user_id=eq.${uid()}`);
     await api.upd('profiles', `user_id=eq.${uid()}`, { birth_year: null, sex: null, conditions: null, allergies: null, emergency_name: null, emergency_phone: null, line_link: null, line_alerts: false });
     await audit('All data', 'delete all');
     await loadAll(); st.flash = { kind: 'ok', msg: L3('All your health data was deleted.', 'ลบข้อมูลสุขภาพทั้งหมดแล้ว', '健康データをすべて削除しました。') };
@@ -684,7 +734,7 @@
     }
     st.modal = null;
     await guard(async () => {
-      const r = await api.ins('emar', { user_id: uid(), prescription_id: rxId, medication: rx.drug, event_txt: what, scheduletime: sch ? new Date(sch).toISOString() : null });
+      const r = await api.ins('emar', { user_id: rid(), prescription_id: rxId, medication: rx.drug, event_txt: what, scheduletime: sch ? new Date(sch).toISOString() : null });
       st.emar.unshift({ ...r[0], t: Date.parse(r[0].charttime), sch: r[0].scheduletime ? Date.parse(r[0].scheduletime) : null });
     });
   }

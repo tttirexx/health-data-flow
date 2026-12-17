@@ -9,7 +9,7 @@ const realFetch = global.fetch;
 global.fetch = async (u, o) => { if (String(u).startsWith('https://api.line.me')) { SENT.push({ u, body: JSON.parse(o.body) }); fs.writeFileSync('/tmp/live-line.json', JSON.stringify(SENT, null, 1)); return new Response('{}', { status: 200 }); } return realFetch(u, o); };
 const fns = { config: require(root + '/api/config.js'), 'line-me': require(root + '/api/line-me.js'), 'line-webhook': require(root + '/api/line-webhook.js') };
 
-const users = {}; const tokens = {}; const db = { profiles: [], chartevents: [], prescriptions: [], emar: [], alerts: [], audit_view_logs: [], care_team: [] }; let seq = 1, subj = 20000001;
+const users = {}; const tokens = {}; const db = { profiles: [], chartevents: [], prescriptions: [], emar: [], alerts: [], audit_view_logs: [], care_team: [], care_logs: [] }; let seq = 1, subj = 20000001;
 const send = (res, code, obj, hdr) => { res.writeHead(code, Object.assign({ 'content-type': 'application/json' }, hdr || {})); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
 const issue = (u) => { const t = 'tok' + crypto.randomBytes(8).toString('hex'); const r = 'ref' + crypto.randomBytes(8).toString('hex'); tokens[t] = u.id; tokens[r] = u.id; return { access_token: t, refresh_token: r, expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: pub(u) }; };
 const pub = (u) => ({ id: u.id, email: u.email, user_metadata: u.meta });
@@ -23,7 +23,7 @@ function filt(rows, q) {
   if (q.get('limit')) rows = rows.slice(0, +q.get('limit'));
   return rows;
 }
-const DEF = { care_team: () => ({}), profiles: (u) => ({ subject_id: subj++, role: 'patient', line_alerts: false, lang: 'en', created_at: new Date().toISOString() }), chartevents: () => ({ storetime: new Date().toISOString() }), prescriptions: () => ({ starttime: new Date().toISOString(), stoptime: null, prn: false, slots: [] }), emar: () => ({ charttime: new Date().toISOString() }), alerts: () => ({ time: new Date().toISOString(), status: 'active', line_sent: false }), audit_view_logs: () => ({ timestamp: new Date().toISOString() }) };
+const DEF = { care_team: () => ({}), profiles: (u) => ({ subject_id: subj++, role: 'patient', line_alerts: false, lang: 'en', created_at: new Date().toISOString() }), chartevents: () => ({ storetime: new Date().toISOString() }), prescriptions: () => ({ starttime: new Date().toISOString(), stoptime: null, prn: false, slots: [] }), emar: () => ({ charttime: new Date().toISOString() }), alerts: () => ({ time: new Date().toISOString(), status: 'active', line_sent: false }), audit_view_logs: () => ({ timestamp: new Date().toISOString() }), care_logs: () => ({ time: new Date().toISOString() }) };
 
 async function body(req) { const c = []; for await (const x of req) c.push(x); const s = Buffer.concat(c).toString(); try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 http.createServer(async (req, res) => {
@@ -71,16 +71,19 @@ http.createServer(async (req, res) => {
       if (!db[t]) return send(res, 404, { message: 'no table' });
       const q = url.searchParams; const rep = (req.headers.prefer || '').includes('representation');
       const has = (pid) => db.care_team.some((c) => c.patient_id === pid && c.viewer_id === me && c.active);
+      const care = (pid) => db.care_team.some((c) => c.patient_id === pid && c.viewer_id === me && c.active && c.viewer_role === 'caregiver');
+      const CARE_T = ['chartevents', 'emar', 'alerts', 'care_logs'];
       const mine = t === 'care_team' ? db.care_team.filter((c) => c.patient_id === me) : db[t].filter((r) => r.user_id === me);
-      const readable = t === 'care_team' ? db.care_team.filter((c) => c.patient_id === me || c.viewer_id === me) : ['chartevents', 'prescriptions', 'emar', 'alerts'].includes(t) ? db[t].filter((r) => r.user_id === me || has(r.user_id)) : t === 'audit_view_logs' ? db[t].filter((r) => r.user_id === me) : mine;
+      const readable = t === 'care_team' ? db.care_team.filter((c) => c.patient_id === me || c.viewer_id === me) : ['chartevents', 'prescriptions', 'emar', 'alerts', 'care_logs'].includes(t) ? db[t].filter((r) => r.user_id === me || has(r.user_id)) : t === 'audit_view_logs' ? db[t].filter((r) => r.user_id === me) : mine;
       if (t === 'rpc') {}
       if (req.method === 'GET') return send(res, 200, filt(readable, q));
       if (req.method === 'POST' && t === 'audit_view_logs') { const b = await body(req); if (b.viewer_id !== me || !(b.user_id === me || has(b.user_id))) return send(res, 403, { message: 'new row violates row-level security policy' }); const row = Object.assign({ id: seq++ }, DEF[t](), b); db[t].push(row); return send(res, 201, rep ? [row] : undefined); }
       if (req.method === 'POST' && t === 'care_team') return send(res, 403, { message: 'permission denied for table care_team' });
       if (req.method === 'GET') return send(res, 200, filt(mine, q));
       const b = await body(req);
-      if (req.method === 'POST') { const rows = (Array.isArray(b) ? b : [b]).map((r) => { if (r.user_id && r.user_id !== me) throw new Error('rls'); return Object.assign({ id: t === 'profiles' ? undefined : seq++, user_id: me }, DEF[t](), r); }); if (t === 'profiles') rows.forEach((r) => { if (!['patient', 'caregiver', 'doctor'].includes(r.role)) r.role = 'patient'; }); db[t].push(...rows); return send(res, 201, rep ? rows : undefined); }
-      if (req.method === 'PATCH') { const rows = filt(mine, q); rows.forEach((r) => Object.assign(r, b)); return send(res, 200, rep ? rows : undefined); }
+      if (req.method === 'POST' && (Array.isArray(b) ? b : [b]).some((r) => r.user_id && r.user_id !== me && !(CARE_T.includes(t) && care(r.user_id)))) return send(res, 403, { message: 'new row violates row-level security policy for table "' + t + '"' });
+      if (req.method === 'POST') { const rows = (Array.isArray(b) ? b : [b]).map((r) => { if (r.user_id && r.user_id !== me && !(CARE_T.includes(t) && care(r.user_id))) throw new Error('rls'); return Object.assign({ id: t === 'profiles' ? undefined : seq++, user_id: me }, DEF[t](), t === 'profiles' ? {} : { entered_by: me }, r); }); if (t === 'profiles') rows.forEach((r) => { if (!['patient', 'caregiver', 'doctor'].includes(r.role)) r.role = 'patient'; }); db[t].push(...rows); return send(res, 201, rep ? rows : undefined); }
+      if (req.method === 'PATCH') { const rows = filt(t === 'alerts' ? db[t].filter((r) => r.user_id === me || care(r.user_id)) : mine, q); rows.forEach((r) => Object.assign(r, b)); return send(res, 200, rep ? rows : undefined); }
       if (req.method === 'DELETE') { const rows = filt(mine, q); db[t] = db[t].filter((r) => rows.indexOf(r) < 0); return send(res, 204); }
     }
     return send(res, 404, {});

@@ -16,21 +16,29 @@ module.exports = async (req, res) => {
   const H = { apikey: key, Authorization: auth, 'Content-Type': 'application/json' };
   // Row Level Security means these reads only ever return the caller's own rows.
   const get = async (path) => { const r = await fetch(url + path, { headers: H }); return r.ok ? r.json() : null; };
-  const prof = await get('/rest/v1/profiles?select=display_name,lang,line_link,line_alerts&limit=1');
+  const prof = await get('/rest/v1/profiles?select=user_id,display_name,lang,line_link,line_alerts&limit=1');
   const p = prof && prof[0];
   if (!p) return res.status(401).json({ error: 'sign in' });
   const to = checkLink(p.line_link);
   if (!p.line_alerts || !to) return res.status(409).json({ error: 'LINE not linked' });
-  const al = await get(`/rest/v1/alerts?select=id,time,severity,title,msg,action,line_sent&id=eq.${alertId}&limit=1`);
+  const al = await get(`/rest/v1/alerts?select=id,user_id,time,severity,title,msg,action,line_sent&id=eq.${alertId}&limit=1`);
   const a = al && al[0];
   if (!a) return res.status(404).json({ error: 'alert' });
   if (a.line_sent) return res.status(200).json({ ok: true, already: true });
   if (a.severity < 2) return res.status(400).json({ error: 'only Act and Emergency alerts are sent' });
+  // A caregiver who logged for the person they care for gets the card with that person's name on it.
+  let patient = p.display_name || '—';
+  if (a.user_id && a.user_id !== p.user_id) {
+    const r = await fetch(url + '/rest/v1/rpc/patient_list', { method: 'POST', headers: H, body: '{}' });
+    const list = r.ok ? await r.json() : [];
+    const m = Array.isArray(list) && list.find((x) => x.user_id === a.user_id);
+    patient = (m && m.display_name) || '—';
+  }
   const lang = ['en', 'th', 'ja'].includes(p.lang) ? p.lang : 'en';
   const when = new Date(a.time).toLocaleString(lang === 'th' ? 'th-TH' : lang === 'ja' ? 'ja-JP' : 'en-GB', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const host = req.headers['x-forwarded-host'] || req.headers.host;
   const appUrl = env('APP_URL') ? env('APP_URL').replace(/\/+$/, '') + '/app' : (host ? `https://${host}/app` : '');
-  const msg = flex({ live: true, lang, severity: a.severity, title: a.title, status: a.msg, action: a.action, patient: p.display_name || '—', time: when, url: appUrl });
+  const msg = flex({ live: true, lang, severity: a.severity, title: a.title, status: a.msg, action: a.action, patient, time: when, url: appUrl });
   const r = await fetch('https://api.line.me/v2/bot/message/push', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ to, messages: [msg] })
