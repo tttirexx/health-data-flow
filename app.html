@@ -227,7 +227,7 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
       const r = await fetch(st.cfg.supabaseUrl + '/rest/v1/' + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
       if (r.status === 401) { signedOut(); throw new Error(L3('Please sign in again.', 'กรุณาเข้าสู่ระบบอีกครั้ง', 'もう一度ログインしてください。')); }
       const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { }
-      if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('HTTP ' + r.status));
+      if (!r.ok) { const m = (j && (j.message || j.hint)) || ('HTTP ' + r.status); if (/permission denied/i.test(m)) { const e = new Error(L3('The database setup is not finished. The site owner needs to run the latest schema.sql in Supabase once more.', 'ฐานข้อมูลยังตั้งค่าไม่เสร็จ เจ้าของเว็บต้องรัน schema.sql ล่าสุดใน Supabase อีกครั้ง', 'データベースの設定が未完了です。管理者はSupabaseで最新のschema.sqlをもう一度実行してください。')); e.raw = m; throw e; } throw new Error(m); }
       return j;
     },
     sel: (t, q) => api.rest('GET', t + '?' + q),
@@ -419,7 +419,7 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
   }
   let toastT = null;
   function toast(msg, kind) { st.toast = { msg, kind }; renderOverlays(); clearTimeout(toastT); toastT = setTimeout(() => { st.toast = null; renderOverlays(); }, 3600); }
-  const flash = () => { const f = st.flash; st.flash = null; return f ? `<div class="note ${f.kind}">${ic(f.kind === 'err' ? 'alert' : f.kind === 'ok' ? 'check' : 'info')}<span>${esc(f.msg)}</span></div>` : ''; };
+  const flash = () => { const f = st.flash; st.flash = null; return f ? `<div class="note ${f.kind}">${ic(f.kind === 'err' ? 'alert' : f.kind === 'ok' ? 'check' : 'info')}<span>${esc(f.msg)}${f.raw && f.raw !== f.msg ? `<br><small>${esc(f.raw)}${st.cfg && st.cfg.supabaseUrl ? ' · ' + esc(String(st.cfg.supabaseUrl).replace(/^https?:\/\//, '').split('.')[0]) : ''}</small>` : ''}</span></div>` : ''; };
 
   // ---------- auth screens ----------
   function vNotConfigured() {
@@ -435,8 +435,9 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
     return `<div class="auth"><div class="hero"><h1>${L3('Your health record, at home', 'บันทึกสุขภาพของคุณ ที่บ้าน', '自宅でつける、あなたの健康記録')}</h1><p>${L3('Log readings and medicines, see what is unusual for you, and get one clear next step.', 'บันทึกค่าสุขภาพและยา ดูว่าอะไรผิดไปจากปกติของคุณ และรู้ขั้นตอนถัดไปที่ชัดเจน', '測定値と服薬を記録し、いつもと違う点と次の一歩がわかります。')}</p></div>
       <div class="card"><h2>${L3('Log in', 'เข้าสู่ระบบ', 'ログイン')}</h2>${flash()}
       <form data-form="signin">${rolePick()}
-        <label class="f"><span>${L3('Email', 'อีเมล', 'メール')}</span><input type="email" name="email" autocomplete="email" required></label>
-        <label class="f"><span>${L3('Password', 'รหัสผ่าน', 'パスワード')}</span><input type="password" name="password" autocomplete="current-password" required minlength="8"></label>
+        <label class="f"><span>${L3('Email', 'อีเมล', 'メール')}</span><input type="email" name="email" autocomplete="username" autocapitalize="off" required></label>
+        <label class="f"><span>${L3('Password', 'รหัสผ่าน', 'パスワード')}</span><input type="password" name="password" autocomplete="current-password" required minlength="8" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="check"><input type="checkbox" data-ch="showpw"><span>${L3('Show password', 'แสดงรหัสผ่าน', 'パスワードを表示')}</span></label>
         <button class="btn pri wide" type="submit"${st.busy ? ' disabled' : ''}>${st.busy ? '<span class="spin"></span>' : L3('Log in', 'เข้าสู่ระบบ', 'ログイン')}</button>
       </form>
       ${st.needConfirm ? `<button class="btn sm" data-act="resend" style="margin-top:10px">${L3('Send the confirmation email again', 'ส่งอีเมลยืนยันอีกครั้ง', '確認メールを再送')}</button>` : ''}
@@ -668,7 +669,7 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
   // ---------- actions ----------
   async function guard(fn) {
     if (st.busy) return; st.busy = true; render();
-    try { await fn(); } catch (e) { console.error(e); st.flash = { kind: 'err', msg: e.message || String(e) }; toast(e.message || String(e), 'err'); }
+    try { await fn(); } catch (e) { console.error(e); st.flash = { kind: 'err', msg: e.message || String(e), raw: e.raw }; toast(e.message || String(e), 'err'); }
     st.busy = false; render();
   }
   async function sendLine(alertRow) {
@@ -827,6 +828,7 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
   document.addEventListener('submit', (e) => { const f = e.target.closest('form[data-form]'); if (!f || !F[f.dataset.form]) return; e.preventDefault(); F[f.dataset.form](new FormData(f)); });
   document.addEventListener('change', (e) => {
     const el = e.target.closest('[data-ch]'); if (!el) return;
+    if (el.dataset.ch === 'showpw') { const f = el.closest('form'); if (f) f.querySelectorAll('input[name=password]').forEach((i) => (i.type = el.checked ? 'text' : 'password')); return; }
     if (el.dataset.ch === 'patient') guard(async () => { st.viewing = el.value; persist(); await loadRecord(st.viewing); });
     if (el.dataset.ch === 'share') guard(async () => {
       const id = Number(el.dataset.v), on = el.checked; const m = st.team.find((x) => x.id === id);

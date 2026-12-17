@@ -191,3 +191,13 @@ $$;
 
 revoke all on function public.has_access(uuid), public.grant_access(text, text), public.my_team(), public.patient_list(), public.viewer_names() from public, anon;
 grant execute on function public.has_access(uuid), public.grant_access(text, text), public.my_team(), public.patient_list(), public.viewer_names() to authenticated;
+
+-- ============ Table privileges (added 17 Dec 2026; safe to run again) ============
+-- Newer Supabase projects no longer grant table access to signed-in users automatically.
+-- Row Level Security above still decides which rows each person sees.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles, public.chartevents, public.prescriptions, public.emar, public.alerts to authenticated;
+grant select, insert on public.audit_view_logs to authenticated;
+grant select, delete on public.care_team to authenticated;
+grant update (active, updated_at) on public.care_team to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
