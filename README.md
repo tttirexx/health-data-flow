@@ -17,7 +17,11 @@ Mobile-first web prototype of a home-to-hospital health data system (Collect →
 4. Supabase → **Project Settings → API**: copy the Project URL and the `anon` `public` key.
 5. Vercel → Settings → Environment Variables: `SUPABASE_URL` = Project URL, `SUPABASE_ANON_KEY` = anon key. Redeploy.
    (Never put the `service_role` key in Vercel or the browser; it isn't needed.)
-6. Open `/app` → Create account. The demo's landing page also shows "Create your own account".
+6. Open `/app` → Create account. If you ran an older `schema.sql` before, run the new one again (it is safe to re-run): it adds roles and sharing.
+
+**Roles.** The log-in screen asks *Patient*, *Caregiver* or *Doctor*. Patients log readings and medicines and, under **Sharing**, add a caregiver or doctor by the email they signed up with, then switch each person's access on or off. Caregivers see only the person who shared with them (read-only). Doctors see a list of every patient who shared with them and pick one. Every section a caregiver or doctor opens is written to the patient's access log. Anyone can sign up as a doctor (no licence check), so patients decide who they trust.
+
+6b. Open `/app` → Create account. The demo's landing page also shows "Create your own account".
 
 Per-person LINE alerts in /app need `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET`, and the webhook URL `https://<your-app>.vercel.app/api/line-webhook` with *Use webhook* on. Each person adds the OA, sends "link", and pastes the code in Profile → LINE alerts.
 

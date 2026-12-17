@@ -93,3 +93,101 @@ drop policy if exists audit_read on public.audit_view_logs;
 drop policy if exists audit_add on public.audit_view_logs;
 create policy audit_read on public.audit_view_logs for select to authenticated using (user_id = auth.uid());
 create policy audit_add on public.audit_view_logs for insert to authenticated with check (user_id = auth.uid() and viewer_id = auth.uid());
+
+-- ============ Roles and sharing (added 17 Dec 2026; safe to run again) ============
+-- Every account has one role. A patient decides who may read their record and can switch each person on or off.
+alter table public.profiles add column if not exists role text not null default 'patient';
+do $$ begin
+  alter table public.profiles add constraint profiles_role_check check (role in ('patient','caregiver','doctor'));
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.care_team (
+  id bigint generated always as identity primary key,
+  patient_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  viewer_id uuid not null references auth.users(id) on delete cascade,
+  viewer_role text not null check (viewer_role in ('caregiver','doctor')),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (patient_id, viewer_id)
+);
+alter table public.care_team enable row level security;
+drop policy if exists team_patient_read on public.care_team;
+drop policy if exists team_patient_update on public.care_team;
+drop policy if exists team_patient_delete on public.care_team;
+drop policy if exists team_viewer_read on public.care_team;
+create policy team_patient_read on public.care_team for select to authenticated using (patient_id = auth.uid());
+create policy team_patient_update on public.care_team for update to authenticated using (patient_id = auth.uid()) with check (patient_id = auth.uid());
+create policy team_patient_delete on public.care_team for delete to authenticated using (patient_id = auth.uid());
+create policy team_viewer_read on public.care_team for select to authenticated using (viewer_id = auth.uid());
+-- people are added only through grant_access(); the patient may only switch "active" on or off
+revoke insert, update on public.care_team from authenticated, anon;
+grant select, delete on public.care_team to authenticated;
+grant update (active, updated_at) on public.care_team to authenticated;
+
+-- true when the signed-in person currently has access to this patient's record
+create or replace function public.has_access(p_patient uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.care_team where patient_id = p_patient and viewer_id = auth.uid() and active);
+$$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['chartevents','prescriptions','emar','alerts'] loop
+    execute format('drop policy if exists team_read on public.%I', t);
+    execute format('create policy team_read on public.%I for select to authenticated using (public.has_access(user_id))', t);
+  end loop;
+end $$;
+-- viewers write a line to the patient's access log for every section they open
+drop policy if exists audit_add on public.audit_view_logs;
+create policy audit_add on public.audit_view_logs for insert to authenticated
+  with check (viewer_id = auth.uid() and (user_id = auth.uid() or public.has_access(user_id)));
+
+-- patient adds a caregiver or doctor by the email they signed up with
+create or replace function public.grant_access(p_email text, p_role text) returns bigint
+language plpgsql security definer set search_path = public, auth as $$
+declare v uuid; r text; new_id bigint;
+begin
+  if auth.uid() is null then raise exception 'Please sign in again.'; end if;
+  if p_role not in ('caregiver','doctor') then raise exception 'Choose caregiver or doctor.'; end if;
+  if coalesce((select role from public.profiles where user_id = auth.uid()), 'patient') <> 'patient' then raise exception 'Only patient accounts can share their record.'; end if;
+  select u.id into v from auth.users u where lower(u.email) = lower(trim(p_email)) limit 1;
+  if v is null then raise exception 'No Everwell account uses that email yet. Ask them to sign up first.'; end if;
+  if v = auth.uid() then raise exception 'That is your own account.'; end if;
+  select role into r from public.profiles where user_id = v;
+  if coalesce(r, '') <> p_role then raise exception 'That account is not registered as a %.', p_role; end if;
+  insert into public.care_team (patient_id, viewer_id, viewer_role, active) values (auth.uid(), v, p_role, true)
+    on conflict (patient_id, viewer_id) do update set viewer_role = excluded.viewer_role, active = true, updated_at = now()
+    returning id into new_id;
+  insert into public.audit_view_logs (user_id, viewer_id, section_viewed, action) values (auth.uid(), auth.uid(), 'Sharing', 'grant ' || p_role);
+  return new_id;
+end $$;
+
+-- the patient's list of people (names and emails of only those people)
+create or replace function public.my_team()
+returns table (id bigint, viewer_id uuid, viewer_role text, active boolean, display_name text, email text, updated_at timestamptz)
+language sql stable security definer set search_path = public, auth as $$
+  select ct.id, ct.viewer_id, ct.viewer_role, ct.active, p.display_name, u.email::text, ct.updated_at
+  from public.care_team ct join auth.users u on u.id = ct.viewer_id left join public.profiles p on p.user_id = ct.viewer_id
+  where ct.patient_id = auth.uid() order by ct.viewer_role, p.display_name;
+$$;
+
+-- a caregiver's or doctor's list of patients who currently share with them (no LINE or account details)
+create or replace function public.patient_list()
+returns table (user_id uuid, subject_id bigint, display_name text, birth_year int, sex text, conditions text, allergies text, emergency_name text, emergency_phone text, viewer_role text)
+language sql stable security definer set search_path = public as $$
+  select p.user_id, p.subject_id, p.display_name, p.birth_year, p.sex, p.conditions, p.allergies, p.emergency_name, p.emergency_phone, ct.viewer_role
+  from public.care_team ct join public.profiles p on p.user_id = ct.patient_id
+  where ct.viewer_id = auth.uid() and ct.active order by p.display_name;
+$$;
+
+-- names for the patient's access log
+create or replace function public.viewer_names()
+returns table (viewer_id uuid, display_name text, viewer_role text)
+language sql stable security definer set search_path = public as $$
+  select ct.viewer_id, p.display_name, ct.viewer_role from public.care_team ct left join public.profiles p on p.user_id = ct.viewer_id where ct.patient_id = auth.uid();
+$$;
+
+revoke all on function public.has_access(uuid), public.grant_access(text, text), public.my_team(), public.patient_list(), public.viewer_names() from public, anon;
+grant execute on function public.has_access(uuid), public.grant_access(text, text), public.my_team(), public.patient_list(), public.viewer_names() to authenticated;
