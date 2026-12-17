@@ -37,7 +37,7 @@
     chart: 'M4 20V4M4 20h16M8 16l4-5 3 3 5-7', file: 'M6 2h9l5 5v15H6zM14 2v6h6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', sliders: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4',
     meal: 'M7 3v8a2 2 0 004 0V3M9 11v10M16 3c-2 2-2 6 0 8v10', am: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M18.4 5.6l1.4-1.4M4.2 19.8l1.4-1.4M12 16a4 4 0 100-8 4 4 0 000 8z', pm: 'M12 16a4 4 0 100-8 4 4 0 000 8zM3 20h18M6 17l-1.5 1.5M18 17l1.5 1.5',
     night: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', drop: 'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z', brain: 'M9 4a3 3 0 00-3 3 3 3 0 00-2 5 3 3 0 002 5 3 3 0 006 1V5a2 2 0 00-3-1zM15 4a3 3 0 013 3 3 3 0 012 5 3 3 0 01-2 5 3 3 0 01-6 1',
-    foot: 'M8 21c-2 0-3-2-3-5s1-6 3-9 4-3 4 0-1 5-1 8 1 6-3 6zM16 5h.01M18 8h.01M19 11h.01', walk: 'M13 4a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM9 21l3-7 3 3v4M7 11l3-4 4 1 2 4M12 14l-2-3',
+    back: 'M12 2.5a2 2 0 100 4 2 2 0 000-4zM10 21l1-6-2-4 1-3.5M14 21l-1-6 1.5-3.5L13 8M8 11l2.5-3h3l2 2.5', foot: 'M8 21c-2 0-3-2-3-5s1-6 3-9 4-3 4 0-1 5-1 8 1 6-3 6zM16 5h.01M18 8h.01M19 11h.01', walk: 'M13 4a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM9 21l3-7 3 3v4M7 11l3-4 4 1 2 4M12 14l-2-3',
     bed: 'M3 18V7M3 13h18v5M21 13a3 3 0 00-3-3h-7v3M7 11a1.5 1.5 0 100-3 1.5 1.5 0 000 3z', x: 'M6 6l12 12M18 6L6 18', info: 'M12 22a10 10 0 100-20 10 10 0 000 20zM12 16v-4M12 8h.01', watch: 'M8 6V2h8v4M8 18v4h8v-4M12 9v3l2 1M17 12a5 5 0 11-10 0 5 5 0 0110 0z',
     globe: 'M12 22a10 10 0 100-20 10 10 0 000 20zM2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20', db: 'M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3zM4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3', bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
     qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2', arrow: 'M5 12h14M13 6l6 6-6 6', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', blood: 'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11zM9 14h6M12 11v6',
@@ -303,7 +303,7 @@
     s.db.admissions.filter((a) => a.subject_id === sid).forEach((a) => out.push({ t: a.admittime, cat: 'adm', icon: 'file', title: tx(a.diagnosis), sub: `${a.admission_type} · ${a.facility} · hadm_id ${a.hadm_id} · ${Math.max(1, Math.round((a.dischtime - a.admittime) / DAY))}d`, src: { table: 'admissions', row: a } }));
     s.db.encounters.filter((e) => e.subject_id === sid).forEach((e) => out.push({ t: e.time, cat: e.kind === 'flare' ? 'flare' : e.kind === 'medchange' ? 'med' : 'adm', icon: e.kind === 'flare' ? 'alert' : e.kind === 'medchange' ? 'pill' : e.kind === 'referral' ? 'send' : 'steth', title: tx(e.text), sub: e.place, src: { table: 'encounters', row: e } }));
     s.db.alerts.filter((a) => a.subject_id === sid && a.status !== 'superseded').forEach((a) => out.push({ t: a.time, cat: 'flare', icon: 'act', sev: a.severity, title: tx(a.title) + (a.status === 'resolved' ? (L3(' — handled', ' — จัดการแล้ว', ' — 対応済み')) : ''), sub: a.events.map((e) => fT(e.t) + ' ' + tx(e.text)).join(' · '), src: { table: 'alerts', row: a } }));
-    s.db.care_logs.filter((l) => l.subject_id === sid).forEach((l) => out.push({ t: l.time, cat: 'beh', icon: { eat: 'meal', restless: 'alert', night: 'bed', swollen: 'foot', fall: 'walk', voice: 'mic' }[l.kind] || 'info', title: careLabel(l.kind) + (l.value ? ': ' + l.value : ''), sub: tx(l.note) + ' · ' + nm(l.by), src: { table: 'care_logs', row: l } }));
+    s.db.care_logs.filter((l) => l.subject_id === sid).forEach((l) => out.push({ t: l.time, cat: 'beh', icon: { eat: 'meal', restless: 'alert', night: 'bed', backpain: 'back', swollen: 'back', other: 'plus', fall: 'walk', voice: 'mic' }[l.kind] || 'info', title: careLabel(l.kind) + (l.value ? ': ' + l.value : ''), sub: tx(l.note) + ' · ' + nm(l.by), src: { table: 'care_logs', row: l } }));
     s.db.media.filter((m) => m.subject_id === sid).forEach((m) => out.push({ t: m.time, cat: 'beh', icon: 'image', title: tx(m.title), sub: nm(m.by), media: m }));
     s.db.escalations.filter((e) => e.subject_id === sid).forEach((e) => out.push({ t: e.time, cat: 'flare', icon: 'send', title: L3('Structured summary sent to hospital', 'ส่งสรุปให้โรงพยาบาล', '病院へ構造化サマリーを送信'), sub: nm(e.by), src: { table: 'escalations', row: e } }));
     // medication adherence per day (last 14 days + today)
@@ -318,7 +318,7 @@
     }
     return out.filter((x) => x.t <= now).sort((a, b) => b.t - a.t);
   }
-  const careLabel = (k) => ({ eat: t('eating'), restless: t('restless'), night: t('night'), swollen: t('swollen'), fall: t('fall'), voice: t('voice') }[k] || k);
+  const careLabel = (k) => ({ eat: t('eating'), restless: t('restless'), night: t('night'), backpain: t('backpain'), swollen: t('backpain'), other: t('other'), fall: t('fall'), voice: t('voice') }[k] || k);
   function timelineHtml(items, opts) {
     opts = opts || {};
     let lastDay = '';
@@ -413,7 +413,7 @@
     const due = H.dueDoses(sid);
     const low = H.rx(sid).filter((m) => H.daysLeft(m) <= 5);
     const logs = s.db.care_logs.filter((l) => l.subject_id === sid && l.time >= startOfDay(H.now())).sort((a, b) => b.time - a.time);
-    const ql = [['eat', 'meal'], ['restless', 'alert'], ['night', 'bed'], ['swollen', 'foot'], ['fall', 'walk']];
+    const ql = [['eat', 'meal'], ['restless', 'alert'], ['night', 'bed'], ['backpain', 'back'], ['fall', 'walk']];
     return famHeader() + `
       <section class="card">${ic('pill', 'h')}<h3>${t('witnessed')}</h3><p class="muted">${L3('A plain "taken" button is not enough. Confirm you saw the dose swallowed, to prevent hidden pills or double doses.', 'ปุ่ม "กินแล้ว" อย่างเดียวไม่พอ ยืนยันว่าเห็นกลืนจริง เพื่อป้องกันยาซ่อนหรือกินซ้ำ', '「飲んだ」ボタンだけでは不十分です。隠し薬や二重服用を防ぐため、飲み込むのを見たことを確認してください。')}</p>
         ${due.map((d, i) => d.given ? `<div class="dose done">${ic(d.given.event_txt === 'Administered' ? 'check' : 'x')}<div><b>${d.slot} · ${esc(d.rx.drug)} ${esc(d.rx.dose_val_rx)} ${esc(d.rx.dose_unit_rx)}</b><small>${d.given.event_txt === 'Administered' ? (L3('Given ', 'ให้แล้ว ', '投与 ')) + fT(d.given.charttime) + ' · ' + esc(nm(d.given.entered_by)) + (d.given.witnessed ? (L3(' · witnessed', ' · เห็นกลืน', ' · 服用確認済み')) : '') : esc(d.given.event_txt + ' · ' + (d.given.note || ''))}</small></div></div>`
@@ -423,9 +423,9 @@
         ${low.map((m) => `<div class="banner warn">${ic('alert')}<div>${esc(m.drug)}: ${L3(`${H.daysLeft(m)} days left — 5-day refill alert`, `เหลือ ${H.daysLeft(m)} วัน — แจ้งเตือนเติมยาล่วงหน้า 5 วัน`, `残り${H.daysLeft(m)}日 — 5日前の補充アラート`)} <button class="btn sm" data-act="refill" data-drug="${esc(m.drug)}">${t('requestRefill')}</button></div></div>`).join('')}
       </section>
       <section class="card">${ic('check', 'h')}<h3>${t('quickLog')}</h3>
-        <div class="ql">${ql.map((q) => `<button data-act="qlog" data-v="${q[0]}">${ic(q[1])}<span>${careLabel(q[0])}</span></button>`).join('')}</div>
-        <p class="fine">${L3('Swollen feet or fall risk combined with weight gain or high BP triggers a multi-signal alert.', 'เท้าบวมหรือเสี่ยงหกล้ม ร่วมกับน้ำหนักขึ้นหรือความดันสูง จะเกิดการแจ้งเตือนหลายสัญญาณ', '足のむくみや転倒リスクに体重増加や高血圧が重なると、複数シグナルのアラートが出ます。')}</p>
-        ${logs.length ? `<h4>${t('todayLogs')}</h4><ul class="logs">${logs.map((l) => `<li>${fT(l.time)} · <b>${careLabel(l.kind)}${l.value ? ': ' + esc(l.value) : ''}</b> ${esc(tx(l.note))} <small>${esc(nm(l.by))}</small></li>`).join('')}</ul>` : ''}
+        <div class="ql">${ql.map((q) => `<button data-act="qlog" data-v="${q[0]}">${ic(q[1])}<span>${careLabel(q[0])}</span></button>`).join('')}<button class="ql-add" data-act="qlog" data-v="other" aria-label="${L3('Add your own entry', 'เพิ่มรายการเอง', '自由に追加')}">${ic('plus')}<span>${L3('Add your own', 'เพิ่มเอง', '自由に追加')}</span></button></div>
+        <p class="fine">${L3('Back pain or fall risk combined with weight gain or high BP triggers a multi-signal alert.', 'ปวดหลังหรือเสี่ยงหกล้ม ร่วมกับน้ำหนักขึ้นหรือความดันสูง จะเกิดการแจ้งเตือนหลายสัญญาณ', '腰痛や転倒リスクに体重増加や高血圧が重なると、複数シグナルのアラートが出ます。')}</p>
+        ${logs.length ? `<h4>${t('todayLogs')}</h4><ul class="logs">${logs.map((l) => `<li>${fT(l.time)} · <b>${l.kind === 'other' ? esc(l.value || careLabel('other')) : careLabel(l.kind) + (l.value ? ': ' + esc(l.value) : '')}</b> ${esc(tx(l.note))} <small>${esc(nm(l.by))}</small></li>`).join('')}</ul>` : ''}
       </section>
       ${voiceCard()}`;
   }
@@ -682,8 +682,9 @@
       body = `<h2>${t('escalate')}</h2><p class="muted">${L3('Sends this structured SBAR summary to the care team inbox at the hospital.', 'ส่งสรุปที่มีโครงสร้าง (SBAR) ไปที่กล่องข้อความของทีมรักษา', 'この構造化SBARサマリーを病院のケアチーム受信箱に送ります。')}</p><pre class="sbar">${esc(H.sbar(sid))}</pre><label class="blk"><span>${L3('Add a note (optional)', 'หมายเหตุเพิ่มเติม', 'メモを追加（任意）')}</span><input id="escnote"></label><button class="btn pri wide" data-act="escalate-send">${ic('send')}${L3('Send to hospital', 'ส่งให้โรงพยาบาล', '病院へ送信')}</button>`;
     } else if (m.kind === 'qlog') {
       const k = m.v;
-      body = `<h2>${careLabel(k)}</h2><form data-form="qlog" data-k="${k}">${k === 'eat' ? `<div class="seg"><label><input type="radio" name="val" value="yes" checked><span>${L3('Ate well', 'กินได้ดี', 'よく食べた')}</span></label><label><input type="radio" name="val" value="partly"><span>${L3('Partly', 'บางส่วน', '少し')}</span></label><label><input type="radio" name="val" value="no"><span>${L3('Did not eat', 'ไม่กิน', '食べなかった')}</span></label></div>` : ''}
-        <label class="blk"><span>${L3('Note (or use a voice note)', 'หมายเหตุ (หรือใช้บันทึกเสียง)', 'メモ（または音声メモ）')}</span><input name="note" placeholder="${L3('e.g. both ankles puffy', 'เช่น ข้อเท้าบวมทั้งสองข้าง', '例：両足首がむくんでいる')}"></label><button class="btn pri wide" type="submit">${t('save')}</button></form>`;
+      body = `<h2>${k === 'other' ? L3('Add your own entry', 'เพิ่มรายการเอง', '自由に記録') : careLabel(k)}</h2><form data-form="qlog" data-k="${k}">${k === 'eat' ? `<div class="seg"><label><input type="radio" name="val" value="yes" checked><span>${L3('Ate well', 'กินได้ดี', 'よく食べた')}</span></label><label><input type="radio" name="val" value="partly"><span>${L3('Partly', 'บางส่วน', '少し')}</span></label><label><input type="radio" name="val" value="no"><span>${L3('Did not eat', 'ไม่กิน', '食べなかった')}</span></label></div>` : ''}
+        ${k === 'other' ? `<label class="blk"><span>${L3('What happened?', 'เกิดอะไรขึ้น?', '何がありましたか？')}</span><input name="val" required maxlength="80" placeholder="${L3('e.g. Dizzy after standing up', 'เช่น เวียนหัวหลังลุกยืน', '例：立ち上がった後にめまい')}"></label>` : ''}
+        <label class="blk"><span>${L3('Note (or use a voice note)', 'หมายเหตุ (หรือใช้บันทึกเสียง)', 'メモ（または音声メモ）')}</span><input name="note" placeholder="${k === 'other' ? L3('Any details (optional)', 'รายละเอียดเพิ่มเติม (ไม่บังคับ)', '詳細（任意）') : L3('e.g. lower back aching, hard to stand up', 'เช่น ปวดหลังส่วนล่าง ลุกยืนลำบาก', '例：腰が痛く、立ち上がりにくい')}"></label><button class="btn pri wide" type="submit">${t('save')}</button></form>`;
     }
     root.innerHTML = `<div class="mbg" data-act="close"></div><div class="mbox" role="dialog" aria-modal="true"><button class="mx" data-act="close" aria-label="${t('close')}">${ic('x')}</button>${body}</div>`;
     root.querySelectorAll('[data-qr]').forEach(makeQr);
@@ -857,7 +858,7 @@
     voice: () => {
       if (UI.voice && UI.voice.rec) return;
       UI.voice = { rec: true, sec: 0 }; render();
-      const iv = setInterval(() => { if (!UI.voice) { clearInterval(iv); return; } UI.voice.sec++; if (UI.voice.sec >= 3) { clearInterval(iv); const sample = { peam: ['Pain is worse after the long drive, mostly left side, no numbness.', 'ปวดมากขึ้นหลังขับรถนาน ปวดด้านซ้าย ไม่มีชา', '長時間の運転後に痛みが悪化、主に左側、しびれなし。'], boonmee: ['Grandma felt shaky before breakfast and skipped dinner last night.', 'คุณยายใจสั่นก่อนอาหารเช้า เมื่อคืนไม่ได้กินข้าวเย็น', 'おばあちゃんは朝食前に震えがあり、昨夜は夕食を抜いた。'], soe: ['Mum was restless tonight and her ankles look puffy.', 'แม่กระสับกระส่ายคืนนี้ ข้อเท้าดูบวม', '母は今夜落ち着きがなく、足首がむくんでいるように見える。'] }[S().caseKey]; UI.voice = { rec: false, text: sample[LI()] }; } render(); }, 1000);
+      const iv = setInterval(() => { if (!UI.voice) { clearInterval(iv); return; } UI.voice.sec++; if (UI.voice.sec >= 3) { clearInterval(iv); const sample = { peam: ['Pain is worse after the long drive, mostly left side, no numbness.', 'ปวดมากขึ้นหลังขับรถนาน ปวดด้านซ้าย ไม่มีชา', '長時間の運転後に痛みが悪化、主に左側、しびれなし。'], boonmee: ['Grandma felt shaky before breakfast and skipped dinner last night.', 'คุณยายใจสั่นก่อนอาหารเช้า เมื่อคืนไม่ได้กินข้าวเย็น', 'おばあちゃんは朝食前に震えがあり、昨夜は夕食を抜いた。'], soe: ['Mum was restless tonight and says her lower back hurts.', 'แม่กระสับกระส่ายคืนนี้ บอกว่าปวดหลังส่วนล่าง', '母は今夜落ち着きがなく、腰が痛いと言っている。'] }[S().caseKey]; UI.voice = { rec: false, text: sample[LI()] }; } render(); }, 1000);
     },
     'voice-save': () => { const tx2 = (document.getElementById('vtext') || {}).value || ''; S().db.care_logs.push({ id: H.nextId(), subject_id: H.sid(), time: H.now(), kind: 'voice', by: H.viewer(), note: { en: tx2, th: tx2 } }); UI.voice = null; H.commit(); toast(L3('Voice note added to the timeline', 'บันทึกเสียงลงไทม์ไลน์แล้ว', '音声メモをタイムラインに追加しました')); },
     ocr: () => { UI.ocr = {}; UI.modal = { kind: 'ocr' }; renderModal(); },
@@ -957,7 +958,8 @@
     },
     qlog: (f) => {
       const fd = new FormData(f), sid = H.sid(); const k = f.dataset.k; const note = fd.get('note') || '';
-      S().db.care_logs.push({ id: H.nextId(), subject_id: sid, time: H.now(), kind: k, value: fd.get('val') || null, by: H.viewer(), note: { en: note, th: note } });
+      S().db.care_logs.push({ id: H.nextId(), subject_id: sid, time: H.now(), kind: k, value: String(fd.get('val') || '').trim().slice(0, 80) || null, by: H.viewer(), note: { en: note, th: note, ja: note } });
+      if (k === 'other' && !S().db.care_logs[S().db.care_logs.length - 1].value) { S().db.care_logs.pop(); toast(L3('Type what happened first', 'กรุณาพิมพ์สิ่งที่เกิดขึ้น', '内容を入力してください'), 'bad'); return; }
       const al = H.multiSignal(sid);
       UI.modal = null; H.commit();
       toast(al ? (L3('Multi-signal alert raised', 'เกิดการแจ้งเตือนหลายสัญญาณ', '複数シグナルのアラートが発生しました')) : (L3('Logged', 'บันทึกแล้ว', '記録しました')), al ? 'warn' : 'ok');

@@ -372,8 +372,8 @@
     const ck = H.keyOf(sid);
     const t = H.now(ck);
     const logs = S.db.care_logs.filter((l) => l.subject_id === sid && l.time > t - DAY && l.time <= t);
-    const swell = logs.some((l) => l.kind === 'swollen'), fall = logs.some((l) => l.kind === 'fall');
-    if (!swell && !fall) return null;
+    const back = logs.some((l) => l.kind === 'backpain'), fall = logs.some((l) => l.kind === 'fall');
+    if (!back && !fall) return null;
     const wg = H.weightGain3d(sid);
     const th = H.thresholds(sid);
     const wgAct = th.wgain ? th.wgain.hi[1] : 1.5;
@@ -383,7 +383,7 @@
     if (S.db.alerts.some((a) => a.subject_id === sid && a.kind === 'multi' && a.status === 'active')) return null;
     const c = H.CASES[ck];
     const sig = [], sigT = [], sigJ = [];
-    if (swell) { sig.push('swollen feet'); sigT.push('เท้าบวม'); sigJ.push('足のむくみ'); }
+    if (back) { sig.push('back pain'); sigT.push('ปวดหลัง'); sigJ.push('腰痛'); }
     if (fall) { sig.push('fall/wandering risk'); sigT.push('เสี่ยงหกล้ม/เดินออกนอกบ้าน'); sigJ.push('転倒/徘徊リスク'); }
     if (logs.some((l) => l.kind === 'restless')) { sig.push('restlessness'); sigT.push('กระสับกระส่าย'); sigJ.push('落ち着きのなさ'); }
     if (wg >= wgAct) { sig.push(`weight +${wg} kg in 3 days`); sigT.push(`น้ำหนัก +${wg} กก. ใน 3 วัน`); sigJ.push(`3日で体重+${wg} kg`); }
@@ -391,10 +391,10 @@
     return H.raise(sid, {
       kind: 'multi', severity: 2, time: t, retestAt: null, ladder: 3,
       title: T('Several warning signs together', 'สัญญาณเตือนหลายอย่างพร้อมกัน', '複数の警告サインが同時に'),
-      msg: T(`${c.short}: ${sig.join(' + ')}. Together these can mean fluid build-up from the heart.`, `${c.short_th}: ${sigT.join(' + ')} รวมกันอาจหมายถึงน้ำคั่งจากหัวใจ`, `${c.short}：${sigJ.join(' + ')}。これらが重なると心臓による体液貯留の可能性があります。`),
-      familyStatus: T(`${c.short}: ${sig.join(' + ')}. Together these can mean fluid build-up from the heart.`, `${c.short_th}: ${sigT.join(' + ')} รวมกันอาจหมายถึงน้ำคั่งจากหัวใจ`, `${c.short}：${sigJ.join(' + ')}。これらが重なると心臓による体液貯留の可能性があります。`),
+      msg: T(`${c.short}: ${sig.join(' + ')}. Together these need a nurse check today.`, `${c.short_th}: ${sigT.join(' + ')} รวมกันควรให้พยาบาลประเมินวันนี้`, `${c.short}：${sigJ.join(' + ')}。重なっているため今日看護師の確認が必要です。`),
+      familyStatus: T(`${c.short}: ${sig.join(' + ')}. Together these need a nurse check today.`, `${c.short_th}: ${sigT.join(' + ')} รวมกันควรให้พยาบาลประเมินวันนี้`, `${c.short}：${sigJ.join(' + ')}。重なっているため今日看護師の確認が必要です。`),
       action: T('Call the hospital nurse line today with this summary. Do not give extra Furosemide unless the doctor says so.', 'โทรหาพยาบาลโรงพยาบาลวันนี้พร้อมสรุปนี้ ห้ามให้ยาขับน้ำเพิ่มเองถ้าแพทย์ไม่สั่ง', 'このまとめを持って今日病院の看護師ラインに電話。医師の指示なしにフロセミドを追加しない。'),
-      advice: T('Keep legs raised, limit salty food and fluids today, weigh again tomorrow at 07:30. Stay with her at night (door alarm on).', 'ยกขาสูง ลดเค็มและน้ำวันนี้ ชั่งน้ำหนักอีกครั้งพรุ่งนี้ 07:30 อยู่ใกล้ตอนกลางคืน (เปิดสัญญาณประตู)', '脚を高くし、今日は塩分と水分を控え、明日07:30に再度体重測定。夜はそばに（ドアアラームON）。'),
+      advice: T('Help her rest in a comfortable position and avoid lifting, limit salty food today, weigh again tomorrow at 07:30. Stay with her at night (door alarm on).', 'ช่วยให้นอนพักในท่าที่สบาย งดยกของ ลดอาหารเค็มวันนี้ ชั่งน้ำหนักอีกครั้งพรุ่งนี้ 07:30 อยู่ใกล้ตอนกลางคืน (เปิดสัญญาณประตู)', '楽な姿勢で休ませ、物を持ち上げないように。今日は塩分を控え、明日07:30に再度体重測定。夜はそばに（ドアアラームON）。'),
       eval: { sev: 2, items: [] }, signals: sig
     });
   };
@@ -446,7 +446,7 @@
   H.EVENTS = {
     peam: { at: [13, 45], label: T("Peam's back-pain flare-up while traveling · 13:45", 'พีมปวดหลังกำเริบระหว่างเดินทาง · 13:45', 'ピームの出張中の腰痛再燃・13:45') },
     boonmee: { at: [7, 32], label: T("Grandma's morning hypoglycaemia 65 mg/dL · 07:32", 'คุณยายน้ำตาลต่ำตอนเช้า 65 mg/dL · 07:32', 'ブンミーおばあちゃんの朝の低血糖 65 mg/dL・07:32') },
-    soe: { at: [19, 40], label: T("Mother: swollen feet + weight gain + high BP · 19:40", 'คุณแม่: เท้าบวม + น้ำหนักขึ้น + ความดันสูง · 19:40', 'お母さん：足のむくみ + 体重増加 + 高血圧・19:40') }
+    soe: { at: [19, 40], label: T("Mother: back pain + weight gain + high BP · 19:40", 'คุณแม่: ปวดหลัง + น้ำหนักขึ้น + ความดันสูง · 19:40', 'お母さん：腰痛 + 体重増加 + 高血圧・19:40') }
   };
   H.simulate = function (ck) {
     const sid = H.CASES[ck].subject_id;
@@ -465,7 +465,7 @@
       return H.ingest({ ck, time: t, kind: 'hypo', ctx: {}, readings: [{ key: 'glu', val: 65, src: 'gluco', by: 'u_ann', tags: ['Fasting Morning Tag'] }, { key: 'hr', val: 88, src: 'cuffHome', by: 'u_ann' }] });
     }
     // soe: behaviour + weight + BP → multi-signal
-    S.db.care_logs.push({ id: H.nextId(), subject_id: sid, time: t - 20 * MIN, kind: 'swollen', by: 'u_soe', note: T('Both ankles puffy, sock marks', 'ข้อเท้าบวมทั้งสองข้าง มีรอยถุงเท้า', '両足首がむくみ、靴下の跡') });
+    S.db.care_logs.push({ id: H.nextId(), subject_id: sid, time: t - 20 * MIN, kind: 'backpain', by: 'u_soe', note: T('Lower back aching, hard to stand up from the chair', 'ปวดหลังส่วนล่าง ลุกจากเก้าอี้ลำบาก', '腰が痛み、椅子から立ち上がりにくい') });
     S.db.care_logs.push({ id: H.nextId(), subject_id: sid, time: t - 15 * MIN, kind: 'restless', by: 'u_soe', note: T('Restless, refusing to sit', 'กระสับกระส่าย ไม่ยอมนั่ง', '落ち着きがなく、座ろうとしない') });
     const lbs = +((51.5 + 1.8) * 2.20462).toFixed(1);
     const omrToday = S.db.omr.filter((o) => o.subject_id === sid && o.result_name === 'Weight (Lbs)').sort((a, b) => b.chartdate - a.chartdate)[0];

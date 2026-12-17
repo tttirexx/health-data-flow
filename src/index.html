@@ -223,10 +223,10 @@ legend small{font-weight:400}
 .dose.done{display:flex;gap:10px;background:#F8F7F2;color:#475569}.dose.done small{display:block}
 .dose.late{border-color:#fcd34d;background:#fffbeb}.dose.crit{border-color:#fecaca}
 .dh small{display:block}
-.ql{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ql{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .ql button{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);background:var(--mint);border-radius:14px;padding:14px 6px;color:var(--teal);font-weight:600;font-size:13px;min-height:92px;text-align:center}
 .ql .ic{width:30px;height:30px}
-@media(max-width:600px){.ql{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.ql{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .logs{padding-left:18px}
 .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .day{border-radius:12px;padding:8px;background:#F8F7F2;border:1px solid var(--line);font-size:13px;min-height:104px}
@@ -427,6 +427,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal2);font-weight:60
 .realcta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px}.realcta small{flex-basis:100%;color:var(--on2)}
 .brand .wm{display:block;line-height:0;margin-bottom:3px}.brand .wm img{height:22px;width:auto}.ewlogo{width:auto;height:34px}
 @media(max-width:720px){.cbar .brand span{display:block}.brand .wm img{height:17px}.ewlogo{height:28px}}
+.ql .ql-add{border:2px dashed var(--teal2);background:#fff;color:var(--teal)}.ql .ql-add .ic{width:26px;height:26px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
