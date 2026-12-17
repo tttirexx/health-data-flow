@@ -104,22 +104,13 @@
     let persona = '';
     if (s.role === 'family') persona = `<label class="cb-f"><span>${t('as')}</span><select data-ch="persona-family">${fam.map((id) => `<option value="${id}"${id === famSel ? ' selected' : ''}>${esc(nm(id))}</option>`).join('')}</select></label>`;
     if (s.role === 'clinician') persona = `<label class="cb-f"><span>${t('as')}</span><select data-ch="persona-clin">${clins.map((id) => `<option value="${id}"${id === s.persona.clinician ? ' selected' : ''}>${esc(nm(id))}</option>`).join('')}</select></label>`;
+    const langs = `<div class="seg langs" role="group" aria-label="Language">${['en', 'th', 'ja'].map((l) => `<button data-act="lang" data-v="${l}" class="${s.lang === l ? 'on' : ''}" lang="${l}">${{ en: 'EN', th: 'TH', ja: '日本語' }[l]}</button>`).join('')}</div>`;
+    const inApp = r && r !== 'start' && ROUTES[r] && ROUTES[r].role && ROUTES[r].role !== 'any';
+    const caseSel = s.role === 'clinician' ? `<label class="cb-f"><span>${t('case')}</span><select data-ch="case">${H.CASE_KEYS.map((k) => `<option value="${k}"${k === s.caseKey ? ' selected' : ''}>${esc(lang() === 'th' ? H.CASES[k].short_th : H.CASES[k].short)} · ${H.CASES[k].subject_id}</option>`).join('')}</select></label>` : '';
+    const bar = inApp && (persona || caseSel) ? `<div class="vbar"><div class="vb-in">${persona}${caseSel}</div></div>` : '';
     return `<header class="cbar"><div class="cb-in">
-      <a class="brand" href="#start" aria-label="Everwell">${brandMark()}<span><b class="wm"><img src="${(window.EW_BRAND || {}).wordmark || ''}" alt="Everwell" width="130" height="24"></b></span></a>
-      <div class="cb-g">
-        <div class="seg" role="group" aria-label="${t('role')}">
-          ${['patient', 'family', 'clinician'].map((ro) => `<button data-act="role" data-v="${ro}" class="${s.role === ro ? 'on' : ''}">${ic(ro === 'patient' ? 'user' : ro === 'family' ? 'users' : 'steth')}<span>${t(ro === 'patient' ? 'patient' : ro === 'family' ? 'familyShort' : 'clinicianShort')}</span></button>`).join('')}
-        </div>
-        <button class="cb-tg" data-act="cbtoggle" aria-expanded="${UI.cbOpen ? 'true' : 'false'}" aria-label="${L3('Prototype controls', 'ตัวควบคุม', '操作パネル')}">${ic(UI.cbOpen ? 'x' : 'sliders')}<b>${fT(H.now())}</b></button>
-        <div class="cb-more${UI.cbOpen ? ' open' : ''}">
-        ${persona}
-        ${s.role === 'clinician' ? `<label class="cb-f"><span>${t('case')}</span><select data-ch="case">${H.CASE_KEYS.map((k) => `<option value="${k}"${k === s.caseKey ? ' selected' : ''}>${esc(lang() === 'th' ? H.CASES[k].short_th : H.CASES[k].short)} · ${H.CASES[k].subject_id}</option>`).join('')}</select></label>` : ''}
-        <div class="clock" title="${t('simTime')}">${ic('clock')}<b>${fT(H.now())}</b><button data-act="tick" title="+15 min">+15m</button></div>
-        <div class="seg langs" role="group" aria-label="Language">${['en', 'th', 'ja'].map((l) => `<button data-act="lang" data-v="${l}" class="${s.lang === l ? 'on' : ''}" lang="${l}">${{ en: 'EN', th: 'TH', ja: '日本語' }[l]}</button>`).join('')}</div>
-        <button class="simbtn" data-act="simulate" title="${esc(tx(ev.label))}">${ic('bolt')}<span>${t('simulate')}<small>${esc(tx(ev.label))}</small></span></button>
-        <a class="cb-l${r === 'data' ? ' on' : ''}" href="#data">${ic('db')}<span>${t('data')}</span></a>
-        <button class="cb-l" data-act="reset">${t('reset')}</button>
-      </div></div></div></header>`;
+      <a class="brand" href="#start" aria-label="Everwell">${brandMark()}<span><b class="wm"><img src="${(window.EW_BRAND || {}).wordmark || ''}" alt="Everwell" width="130" height="24"></b>${inApp ? `<small>${esc(t(s.role === 'patient' ? 'patient' : s.role === 'family' ? 'familyShort' : 'clinicianShort'))}</small>` : ''}</span></a>
+      <div class="cb-g">${langs}</div></div>${bar}</header>`;
   }
   const brandMark = () => (window.EW_BRAND ? `<img class="logo ewlogo" src="${window.EW_BRAND.logo}" alt="" width="27" height="32">` : logo());
   const logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#E4EFE8"/><path d="M5 17h5l2.5-6 4 11 3-8 2 3H27" fill="none" stroke="#163D36" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -136,7 +127,8 @@
     const s = S();
     const v = H.viewer();
     const a = s.role === 'patient' ? { access_level: 'owner' } : H.access(v);
-    return `<footer class="prot">${ic('lock')}<span>${t('encrypted')}</span><span>${t('signedIn')} <b>${esc(H.person(v).name)}</b></span><span>${t('level')}: <b>${esc(a ? a.access_level : 'none')}</b></span>${s.role !== 'patient' ? `<span>${ic('eye')}${t('loggedView')}</span>` : ''}<span class="muted">${t('simulated')}</span></footer>`;
+    return `<footer class="prot">${ic('lock')}<span>${t('encrypted')}</span><span>${t('signedIn')} <b>${esc(t(s.role === 'patient' ? 'patient' : s.role === 'family' ? 'familyShort' : 'clinicianShort'))}</b></span><span>${t('level')}: <b>${esc(a ? a.access_level : 'none')}</b></span>${s.role !== 'patient' ? `<span>${ic('eye')}${t('loggedView')}</span>` : ''}<span class="muted">${t('simulated')}</span>
+      <div class="demotools"><span class="clock" title="${t('simTime')}">${ic('clock')}<b>${fT(H.now())}</b><button data-act="tick" title="+15 min">+15m</button></span><button class="simbtn" data-act="simulate" title="${esc(tx(H.EVENTS[s.caseKey].label))}">${ic('bolt')}<span>${t('simulate')}</span></button><a class="dt-l" href="#data">${ic('db')}${t('data')}</a><button class="dt-l" data-act="reset">${t('reset')}</button></div></footer>`;
   }
   function navFor(role, r) {
     const items = Object.keys(ROUTES).filter((k) => ROUTES[k].role === role);
@@ -150,7 +142,7 @@
     const fam = H.person(H.FAMILY_DEFAULT[s.caseKey]);
     const card = (role, icon, who, sub, quote, extra) => `<article class="rcard r-${role}">
       <div class="rc-top">${ic(icon, 'big')}<h3>${t(role === 'patient' ? 'patient' : role === 'family' ? 'family' : 'clinician')}</h3></div>
-      <p class="who">${who}</p><p class="sub">${sub}</p><blockquote>“${quote}”</blockquote>${extra || ''}
+      <blockquote>“${quote}”</blockquote>${extra || ''}
       <button class="btn pri" data-act="enter" data-v="${role}">${t('enterAs')} ${t(role === 'patient' ? 'patient' : role === 'family' ? 'familyShort' : 'clinicianShort')} ${ic('arrow')}</button></article>`;
     const stages = ['collect', 'verify', 'govern', 'archive', 'act'];
     const sdesc = { collect: ['Smartwatch, manual cuff, glucometer, caregiver notes', 'นาฬิกา เครื่องวัดความดัน เครื่องวัดน้ำตาล บันทึกผู้ดูแล', 'スマートウォッチ、手動血圧計、血糖計、介護者メモ'], verify: ['Range checks, device trust tags, personal 30-day baseline', 'ตรวจช่วงค่า ป้ายความน่าเชื่อถือ ค่าพื้นฐาน 30 วัน', '範囲チェック、機器の信頼タグ、本人の30日基準値'], govern: ['Patient owns it; role-based, revocable access', 'ผู้ป่วยเป็นเจ้าของ สิทธิ์ตามบทบาท เพิกถอนได้', '所有者は患者、役割ベースで取り消し可能なアクセス'], archive: ['Stored around the person, in MIMIC-IV tables', 'จัดเก็บรอบตัวบุคคลในตาราง MIMIC-IV', '施設ではなく人を中心にMIMIC-IVテーブルへ保存'], act: ['One plain-language next step for each role', 'ขั้นตอนถัดไปภาษาง่ายสำหรับแต่ละบทบาท', '役割ごとに分かりやすい次の一歩を1つ'] };

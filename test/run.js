@@ -45,7 +45,7 @@ const puppeteer = require('/tmp/pt/node_modules/puppeteer-core');
   await click('[data-act=lang][data-v=th]'); await go('patient-home'); await shot('f1-th');
   await click('[data-act=lang][data-v=ja]'); await go('clinician-summary'); await p.select('[data-ch=case]', 'peam'); await new Promise(r=>setTimeout(r,300));
   for (const r of routes) { await go(r); await shot('j-' + r); }
-  await go('patient-home'); await click('[data-act=cbtoggle]'); await shot('j-cbopen'); await click('[data-act=cbtoggle]');
+  await go('patient-home');
   await click('[data-act=why]'); await shot('j-why');
   console.log('ERRORS', JSON.stringify(errs, null, 1));
   await b.close();

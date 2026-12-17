@@ -6,7 +6,7 @@
     tagline: ['Smart home-based healthcare data management', 'ระบบจัดการข้อมูลสุขภาพที่บ้านอัจฉริยะ', 'スマートな在宅医療データ管理'],
     simulated: ['Simulated data · MIMIC-IV v3.1 schema · not real patients', 'ข้อมูลจำลอง · โครงสร้าง MIMIC-IV v3.1 · ไม่ใช่ผู้ป่วยจริง', '模擬データ・MIMIC-IV v3.1スキーマ・実在の患者ではありません'],
     role: ['Role', 'บทบาท', '役割'], case: ['Case', 'เคส', 'ケース'], as: ['As', 'ในนาม', '利用者'], simTime: ['Sim time', 'เวลาจำลอง', '模擬時刻'],
-    landing: ['Start', 'หน้าแรก', 'スタート'], patient: ['Patient', 'ผู้ป่วย', '患者'], family: ['Family / Caregiver', 'ครอบครัว / ผู้ดูแล', '家族 / 介護者'], familyShort: ['Family', 'ครอบครัว', '家族'], clinician: ['Medical Personnel', 'บุคลากรการแพทย์', '医療従事者'], clinicianShort: ['Clinician', 'แพทย์/พยาบาล', '医療者'],
+    landing: ['Start', 'หน้าแรก', 'スタート'], patient: ['Patient', 'ผู้ป่วย', '患者'], family: ['Caregiver', 'ผู้ดูแล', '介護者'], familyShort: ['Caregiver', 'ผู้ดูแล', '介護者'], clinician: ['Medical Personnel', 'บุคลากรการแพทย์', '医療従事者'], clinicianShort: ['Medical Personnel', 'บุคลากรการแพทย์', '医療従事者'],
     simulate: ['Simulate acute event', 'จำลองเหตุการณ์เฉียบพลัน', '急性イベントを模擬'], reset: ['Reset demo', 'รีเซ็ตเดโม', 'デモをリセット'], data: ['Database', 'ฐานข้อมูล', 'データベース'],
     // pipeline
     collect: ['Collect', 'เก็บข้อมูล', '収集'], verify: ['Verify', 'ตรวจสอบ', '検証'], govern: ['Govern', 'กำกับสิทธิ์', '管理'], archive: ['Archive', 'จัดเก็บ', '保存'], act: ['Interpret & Act', 'แปลผลและลงมือ', '解釈と行動'], protect: ['Protect', 'ปกป้อง', '保護'],
