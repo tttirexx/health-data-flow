@@ -198,12 +198,22 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
   const slotName = (s) => { const f = SLOTS.find((x) => x[0] === s); return f ? L3(f[1], f[2], f[3]) : s; };
 
   // ---------- Supabase over plain fetch (Auth + PostgREST) ----------
+  function friendly(raw, code) {
+    const m = String(raw || '');
+    if (code === 'invalid_credentials' || /invalid login credentials/i.test(m)) return L3('Email or password is not right. Check for typos, or tap “Forgot password?” to set a new one.', 'อีเมลหรือรหัสผ่านไม่ถูกต้อง ตรวจการพิมพ์ หรือกด “ลืมรหัสผ่าน?” เพื่อตั้งใหม่', 'メールまたはパスワードが違います。入力を確認するか「パスワードを忘れた？」から再設定してください。');
+    if (code === 'email_not_confirmed' || /email not confirmed/i.test(m)) return L3('Please confirm your email first: open the link we emailed you. You can send it again below.', 'กรุณายืนยันอีเมลก่อน: เปิดลิงก์ในอีเมล หรือส่งใหม่ด้านล่าง', 'まずメールの確認リンクを開いてください。下から再送できます。');
+    if (/invalid api key|no api key/i.test(m)) return L3('The site’s Supabase key is wrong. The owner needs to check SUPABASE_ANON_KEY in Vercel and redeploy.', 'คีย์ Supabase ของเว็บไม่ถูกต้อง เจ้าของเว็บต้องตรวจ SUPABASE_ANON_KEY ใน Vercel แล้ว deploy ใหม่', 'サイトのSupabaseキーが違います。管理者はVercelのSUPABASE_ANON_KEYを確認して再デプロイしてください。');
+    if (/rate limit|too many/i.test(m)) return L3('Too many emails or attempts just now. Wait a few minutes and try again.', 'ส่งอีเมลหรือพยายามบ่อยเกินไป รอสักครู่แล้วลองใหม่', '試行が多すぎます。数分待ってから再度お試しください。');
+    if (/already registered|already exists/i.test(m)) return L3('That email already has an account. Log in instead, or use “Forgot password?”.', 'อีเมลนี้มีบัญชีแล้ว ให้เข้าสู่ระบบ หรือใช้ “ลืมรหัสผ่าน?”', 'このメールは登録済みです。ログインするか「パスワードを忘れた？」を使ってください。');
+    return m;
+  }
+  const here = () => location.origin + location.pathname;
   const api = {
     hdr(auth) { const h = { apikey: st.cfg.supabaseAnonKey, 'Content-Type': 'application/json' }; if (auth && st.session) h.Authorization = 'Bearer ' + st.session.access_token; return h; },
     async auth(path, body, method) {
       const r = await fetch(st.cfg.supabaseUrl + '/auth/v1/' + path, { method: method || 'POST', headers: this.hdr(method === 'PUT' || path === 'logout'), body: body ? JSON.stringify(body) : undefined });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.msg || j.error_description || j.message || j.error || ('HTTP ' + r.status));
+      if (!r.ok) { const raw = j.msg || j.error_description || j.message || j.error || ('HTTP ' + r.status); const e = new Error(friendly(raw, j.error_code || j.code)); e.raw = raw; e.code = j.error_code || j.code; throw e; }
       return j;
     },
     async fresh() {
@@ -245,7 +255,8 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
     if (!st.profile) {
       const meta = (st.session.user && st.session.user.user_metadata) || {};
       const role = ROLES[meta.role] ? meta.role : (ROLES[st.signRole] ? st.signRole : 'patient');
-      const rows = await api.ins('profiles', { user_id: uid(), role, display_name: String(meta.display_name || '').slice(0, 80) || null, lang: st.lang, consent_at: meta.consent_at || new Date().toISOString() });
+      const row = { user_id: uid(), role, display_name: String(meta.display_name || '').slice(0, 80) || null, lang: st.lang, consent_at: meta.consent_at || new Date().toISOString() };
+      let rows; try { rows = await api.ins('profiles', row); } catch (e) { if (!/role/.test(e.message)) throw e; delete row.role; rows = await api.ins('profiles', row); }
       st.profile = rows && rows[0];
       await audit('Account', 'create ' + role);
     }
@@ -428,6 +439,7 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
         <label class="f"><span>${L3('Password', 'รหัสผ่าน', 'パスワード')}</span><input type="password" name="password" autocomplete="current-password" required minlength="8"></label>
         <button class="btn pri wide" type="submit"${st.busy ? ' disabled' : ''}>${st.busy ? '<span class="spin"></span>' : L3('Log in', 'เข้าสู่ระบบ', 'ログイン')}</button>
       </form>
+      ${st.needConfirm ? `<button class="btn sm" data-act="resend" style="margin-top:10px">${L3('Send the confirmation email again', 'ส่งอีเมลยืนยันอีกครั้ง', '確認メールを再送')}</button>` : ''}
       <p class="row" style="justify-content:space-between;margin-top:12px"><a href="#signup">${L3('Create a new account', 'สร้างบัญชีใหม่', '新規アカウント作成')}</a><a href="#forgot">${L3('Forgot password?', 'ลืมรหัสผ่าน?', 'パスワードを忘れた？')}</a></p></div></div>`;
   }
   function vSignup() {
@@ -668,21 +680,25 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
       return L3('Could not send to LINE right now.', 'ส่งไปที่ LINE ไม่ได้ในขณะนี้', '今はLINEに送信できませんでした。');
     } catch (e) { return L3('Could not send to LINE right now.', 'ส่งไปที่ LINE ไม่ได้ในขณะนี้', '今はLINEに送信できませんでした。'); }
   }
-  const F = {
-    signin: (fd) => guard(async () => {
+  async function signinOnly(fd) {
       setSession(await api.auth('token?grant_type=password', { email: fd.get('email').trim(), password: fd.get('password') }));
       await loadAll();
       if (st.role !== st.signRole) { const real = st.role; try { await api.auth('logout'); } catch (e) { } signedOut(); st.signRole = real; persist(); throw new Error(L3(`This email is registered as a ${roleName(real)} account. ${roleName(real)} is now selected; log in again.`, `อีเมลนี้เป็นบัญชี${roleName(real)} เลือก${roleName(real)}ให้แล้ว กรุณาเข้าสู่ระบบอีกครั้ง`, `このメールは${roleName(real)}アカウントです。${roleName(real)}を選択しました。もう一度ログインしてください。`)); }
       go(st.role === 'doctor' ? 'patients' : 'home');
+    }
+  const F = {
+    signin: (fd) => guard(async () => {
+      st.lastEmail = fd.get('email').trim(); st.needConfirm = false;
+      try { await signinOnly(fd); } catch (e) { if (e.code === 'email_not_confirmed' || /not confirmed/i.test(e.raw || '')) st.needConfirm = true; throw e; }
     }),
     signup: (fd) => guard(async () => {
       if (!fd.get('consent')) throw new Error(L3('Please tick the consent box.', 'กรุณาติ๊กช่องยินยอม', '同意にチェックしてください。'));
-      const j = await api.auth('signup', { email: fd.get('email').trim(), password: fd.get('password'), data: { display_name: String(fd.get('name') || '').trim().slice(0, 80), consent_at: new Date().toISOString(), lang: st.lang, role: st.signRole } });
+      const j = await api.auth('signup?redirect_to=' + encodeURIComponent(here()), { email: fd.get('email').trim(), password: fd.get('password'), data: { display_name: String(fd.get('name') || '').trim().slice(0, 80), consent_at: new Date().toISOString(), lang: st.lang, role: st.signRole } });
       if (j.access_token) { setSession(j); await loadAll(); st.flash = { kind: 'ok', msg: L3('Account created. Welcome to Everwell!', 'สร้างบัญชีแล้ว ยินดีต้อนรับสู่ Everwell!', 'アカウントを作成しました。ようこそ！') }; go(st.role === 'doctor' ? 'patients' : 'home'); }
       else { st.flash = { kind: 'ok', msg: L3('Check your email and tap the confirmation link, then log in here.', 'ตรวจอีเมลและกดลิงก์ยืนยัน แล้วกลับมาเข้าสู่ระบบที่นี่', 'メールの確認リンクを開いてから、ここでログインしてください。') }; go('signin'); }
     }),
     forgot: (fd) => guard(async () => {
-      await api.auth('recover', { email: fd.get('email').trim() });
+      await api.auth('recover?redirect_to=' + encodeURIComponent(here()), { email: fd.get('email').trim() });
       st.flash = { kind: 'ok', msg: L3('If that email has an account, a reset link is on its way.', 'ถ้าอีเมลนี้มีบัญชี ลิงก์ตั้งรหัสใหม่จะถูกส่งไป', 'アカウントがあれば、再設定リンクを送信しました。') };
     }),
     reset: (fd) => guard(async () => {
@@ -745,6 +761,7 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
     })
   };
   const A = {
+    resend: () => guard(async () => { await api.auth('resend?redirect_to=' + encodeURIComponent(here()), { type: 'signup', email: st.lastEmail }); st.needConfirm = false; st.flash = { kind: 'ok', msg: L3('Confirmation email sent again. Open the newest one.', 'ส่งอีเมลยืนยันอีกครั้งแล้ว เปิดฉบับล่าสุด', '確認メールを再送しました。最新のメールを開いてください。') }; }),
     lang: async (el) => { st.lang = el.dataset.v; saved.langChosen = true; persist(); render(); if (st.loaded && st.profile) { try { await api.upd('profiles', `user_id=eq.${uid()}`, { lang: st.lang }); st.profile.lang = st.lang; } catch (e) { } } },
     metric: (el) => { st.metric = el.dataset.v; render(); },
     signrole: (el) => { st.signRole = ROLES[el.dataset.v] ? el.dataset.v : 'patient'; persist(); render(); },
