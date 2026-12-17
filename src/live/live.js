@@ -206,6 +206,24 @@
     const sev = items.reduce((m, i) => Math.max(m, i.tier), 0);
     return { items, sev };
   }
+  // the same advice about someone else: "your blood pressure" becomes "Peam's blood pressure"
+  function third(text, name, lang) {
+    if (!text || !name) return text;
+    const l = lang || st.lang;
+    if (l === 'th') return text.replace(/ของคุณ/g, 'ของ' + name).replace(/คุณ/g, name);
+    if (l === 'ja') return text.replace(/あなたの/g, name + 'さんの').replace(/あなた/g, name + 'さん').replace(/いつも/g, name + 'さんのいつも').replace(new RegExp(name + 'さんの' + name + 'さんのいつも', 'g'), name + 'さんのいつも');
+    return text.replace(/\bIf you feel\b/g, `If ${name} feels`).replace(/\bif you are\b/gi, `if ${name} is`).replace(/\bfor you\b/g, `for ${name}`)
+      .replace(/\bYour\b/g, `${name}'s`).replace(/\byour\b/g, `${name}'s`).replace(/\byou\b/g, name);
+  }
+  const thirdNs = (ns, name, lang) => (name ? { title: third(ns.title, name, lang), msg: third(ns.msg, name, lang), action: third(ns.action, name, lang) } : ns);
+  // name of the patient when someone else is looking, else null
+  const aboutName = () => (st.role === 'patient' ? null : ((pat() && pat().display_name) || null));
+  // the alert text in every language, about "you" and about the patient by name, for LINE
+  function lineTexts(ev, name) {
+    const keep = st.lang, out = { self: {}, other: {} };
+    try { ['en', 'th', 'ja'].forEach((l) => { st.lang = l; const ns = nextStep(ev); out.self[l] = ns; out.other[l] = thirdNs(ns, name || L3('the patient', 'ผู้ป่วย', 'ご本人'), l); }); } finally { st.lang = keep; }
+    return out;
+  }
   function nextStep(ev) {
     const w = ev.items.slice().sort((a, b) => b.tier - a.tier || Math.abs(b.z) - Math.abs(a.z))[0];
     if (!ev.sev || !w) return { title: L3('All good — readings in your usual range', 'ปกติดี — ค่าอยู่ในช่วงปกติของคุณ', '良好 — いつもの範囲内です'), msg: L3('Nothing to do now. Keep logging so Everwell learns your normal.', 'ตอนนี้ไม่ต้องทำอะไร บันทึกต่อไปเพื่อให้ระบบรู้จักค่าปกติของคุณ', '今は何もしなくて大丈夫。記録を続けるとあなたの「いつも」を学習します。'), action: L3('Keep monitoring as usual', 'ติดตามต่อตามปกติ', 'いつも通り経過観察') };
@@ -237,8 +255,8 @@
   const bpText = (ev) => { const s = ev.items.find((i) => i.k === 'sbp'), d = ev.items.find((i) => i.k === 'dbp'); return `${s ? s.v : '–'}/${d ? d.v : '–'} mmHg`; };
   // alerts are shown in the language chosen now, rebuilt from the stored items (stored text is the fallback)
   function alertText(a) {
-    if (!Array.isArray(a.items) || !a.items.length || !a.items.every((i) => M[i.k])) return { title: a.title, msg: a.msg, action: a.action };
-    return nextStep({ sev: a.severity, items: a.items.map((i) => ({ k: i.k, v: Number(i.v), tier: i.tier, dir: i.dir || (tierOf(i.k, Number(i.v)).dir), z: i.z || 0, unusual: !!i.u, base: i.bm != null ? { mean: i.bm } : null })) });
+    if (!Array.isArray(a.items) || !a.items.length || !a.items.every((i) => M[i.k])) return thirdNs({ title: a.title, msg: a.msg, action: a.action }, aboutName());
+    return thirdNs(nextStep({ sev: a.severity, items: a.items.map((i) => ({ k: i.k, v: Number(i.v), tier: i.tier, dir: i.dir || (tierOf(i.k, Number(i.v)).dir), z: i.z || 0, unusual: !!i.u, base: i.bm != null ? { mean: i.bm } : null })) }), aboutName());
   }
   const latest = (k) => st.readings.find((r) => r.k === k && r.verification !== 'rejected') || null;
   const activeAlert = () => st.alerts.find((a) => a.status === 'active') || null;
@@ -356,7 +374,7 @@
       const l = st.readings[0];
       return `<div class="card status s0"><div class="row" style="justify-content:space-between">${sevBadge(0)}<small>${l ? L3('Last reading ', 'ค่าล่าสุด ', '最新の測定 ') + fDT(l.t) : ''}</small></div>
         <h2 style="margin-top:8px">${l ? L3('All good', 'ปกติดี', '良好') : L3('Welcome! Log your first reading', 'ยินดีต้อนรับ! บันทึกค่าแรกของคุณ', 'ようこそ！最初の測定を記録しましょう')}</h2>
-        <p class="muted">${l ? L3('No active alerts. Your latest readings are in range.', 'ไม่มีการแจ้งเตือน ค่าล่าสุดอยู่ในเกณฑ์', 'アラートはありません。最新の値は範囲内です。') : L3('After about a week of readings, Everwell also learns what is normal for you.', 'หลังบันทึกประมาณหนึ่งสัปดาห์ ระบบจะเรียนรู้ค่าปกติของคุณด้วย', '1週間ほど記録すると、あなたの「いつも」も学習します。')}</p>
+        <p class="muted">${l ? third(L3('No active alerts. Your latest readings are in range.', 'ไม่มีการแจ้งเตือน ค่าล่าสุดอยู่ในเกณฑ์', 'アラートはありません。最新の値は範囲内です。'), aboutName()) : L3('After about a week of readings, Everwell also learns what is normal for you.', 'หลังบันทึกประมาณหนึ่งสัปดาห์ ระบบจะเรียนรู้ค่าปกติของคุณด้วย', '1週間ほど記録すると、あなたの「いつも」も学習します。')}</p>
         ${cw() ? `<a class="btn pri" href="#log">${ic('plus')}${L3('Log a reading', 'บันทึกค่า', '測定を記録')}</a>` : ''}</div>`;
     }
     const at = alertText(a);
@@ -525,6 +543,17 @@
       <div class="card"><h3>${ic('eye')} ${L3('Who looked at my record', 'ใครเข้าดูข้อมูลของฉัน', '記録の閲覧履歴')}</h3>
         <ul class="list">${st.audit.filter((a) => a.viewer_id !== uid() || a.section_viewed === 'Sharing').slice(0, 30).map((a) => `<li><span><b>${esc(nm(a.viewer_id))}</b> ${a.viewer_id !== uid() && st.names[a.viewer_id] ? '<small>' + esc(roleName(st.names[a.viewer_id].viewer_role)) + '</small>' : ''} · ${esc(a.section_viewed)} · ${esc(a.action)}</span><small>${fDT(Date.parse(a.timestamp))}</small></li>`).join('') || `<li class="muted">${L3('No one has viewed it yet.', 'ยังไม่มีใครเข้าดู', 'まだ閲覧はありません。')}</li>`}</ul></div>`;
   }
+  function lineCard() {
+    const p = st.profile || {}; const linked = !!p.line_link;
+    return `<div class="card"><h3>${ic('msg')} ${L3('LINE alerts', 'การแจ้งเตือนทาง LINE', 'LINEアラート')}</h3>
+        ${st.cfg.lineLinking ? `<p class="muted">${st.role === 'caregiver' ? L3('Get Act and Emergency alerts for the people you care for from the Everwell LINE Official Account, the same ones they get.', 'รับการแจ้งเตือนระดับต้องทำและฉุกเฉินของคนที่คุณดูแลจาก LINE Official Account ของ Everwell แบบเดียวกับที่ผู้ป่วยได้รับ', 'ケアしている人の対応・緊急アラートを、本人と同じくEverwellのLINE公式アカウントで受け取れます。') : L3('Get your own Act and Emergency alerts from the Everwell LINE Official Account. Caregivers you share with can get them too.', 'รับการแจ้งเตือนระดับต้องทำและฉุกเฉินของคุณจาก LINE Official Account ของ Everwell ผู้ดูแลที่คุณแชร์ด้วยก็รับได้', '自分の対応・緊急アラートをEverwellのLINE公式アカウントで受け取れます。共有した介護者も受け取れます。')}</p>
+        ${linked ? `<p class="note ok">${ic('check')}${L3('LINE is linked.', 'เชื่อม LINE แล้ว', 'LINE連携済み')}</p>
+          <label class="check"><input type="checkbox" data-ch="line_alerts"${p.line_alerts ? ' checked' : ''}><span>${L3('Send Act and Emergency alerts to my LINE', 'ส่งการแจ้งเตือนระดับต้องทำและฉุกเฉินไปที่ LINE ของฉัน', '対応・緊急アラートを自分のLINEに送る')}</span></label>
+          <div class="row"><button class="btn sm" data-act="line-test">${L3('Send a test alert', 'ส่งข้อความทดสอบ', 'テスト送信')}</button><button class="btn sm danger" data-act="line-unlink">${L3('Unlink', 'ยกเลิกการเชื่อม', '連携解除')}</button></div>`
+          : `<ol class="muted" style="padding-left:20px"><li>${st.cfg.lineAddUrl ? `<a href="${esc(st.cfg.lineAddUrl)}" target="_blank" rel="noopener">${L3('Add Everwell as a LINE friend', 'เพิ่ม Everwell เป็นเพื่อนใน LINE', 'EverwellをLINEで友だち追加')}</a>` : L3('Add Everwell as a LINE friend', 'เพิ่ม Everwell เป็นเพื่อนใน LINE', 'EverwellをLINEで友だち追加')}</li><li>${L3('Send the word “link” in the chat', 'พิมพ์คำว่า “link” ในแชท', 'トークで「link」と送信')}</li><li>${L3('Paste the link code you get back here', 'นำรหัสที่ได้รับมาวางที่นี่', '返ってきた連携コードをここに貼り付け')}</li></ol>
+          <form class="row" data-form="line-link"><input type="text" name="code" required placeholder="U1234…abcd.0f1e…" autocomplete="off" style="flex:1;min-width:200px"><button class="btn line" type="submit">${L3('Link LINE', 'เชื่อม LINE', 'LINE連携')}</button></form>`}`
+          : `<p class="muted">${L3('LINE alerts will appear here once the site owner adds the LINE channel secret.', 'การแจ้งเตือน LINE จะใช้ได้เมื่อเจ้าของเว็บตั้งค่า LINE channel secret', 'サイト管理者がLINEチャネルシークレットを設定すると利用できます。')}</p>`}</div>`;
+  }
   function vProfile() {
     const p = st.profile || {}; const email = (st.session.user && st.session.user.email) || '';
     const linked = !!p.line_link;
@@ -533,6 +562,7 @@
         <label class="f"><span>${L3('Name shown to patients', 'ชื่อที่ผู้ป่วยเห็น', '患者に表示される名前')}</span><input type="text" name="display_name" maxlength="80" value="${esc(p.display_name || '')}"></label>
         <p class="fine">${ic('info')}${L3('Patients add you in Everwell → Sharing with this email. They can switch your access off at any time.', 'ผู้ป่วยเพิ่มคุณได้ที่ Everwell → การแชร์ ด้วยอีเมลนี้ และปิดสิทธิ์ได้ทุกเมื่อ', '患者は Everwell → 共有 でこのメールを追加します。いつでもアクセスをオフにできます。')}</p>
         <button class="btn pri" type="submit">${L3('Save', 'บันทึก', '保存')}</button></form>
+      ${st.role === 'caregiver' ? lineCard() : ''}
       <div class="card"><button class="btn" data-act="signout">${ic('out')}${L3('Log out', 'ออกจากระบบ', 'ログアウト')}</button></div>`;
     return `<h1>${L3('Profile', 'โปรไฟล์', 'プロフィール')}</h1>${flash()}
       <div class="grid"><form class="card" data-form="profile"><h3>${L3('About me', 'เกี่ยวกับฉัน', '基本情報')}</h3>
@@ -546,14 +576,7 @@
         <label class="f"><span>${L3('Their phone', 'เบอร์โทร', '電話番号')}</span><input type="tel" name="emergency_phone" maxlength="30" value="${esc(p.emergency_phone || '')}"></label></div>
         <button class="btn pri" type="submit"${st.busy ? ' disabled' : ''}>${L3('Save', 'บันทึก', '保存')}</button></form>
       <div>
-      <div class="card"><h3>${ic('msg')} ${L3('LINE alerts', 'การแจ้งเตือนทาง LINE', 'LINEアラート')}</h3>
-        ${st.cfg.lineLinking ? `<p class="muted">${L3('Get your own Act and Emergency alerts from the Everwell LINE Official Account. They go to your LINE only.', 'รับการแจ้งเตือนระดับต้องทำและฉุกเฉินของคุณจาก LINE Official Account ของ Everwell ส่งถึง LINE ของคุณเท่านั้น', 'Everwell公式LINEから、あなた自身の対応・緊急アラートを受け取れます。送信先はあなたのLINEだけです。')}</p>
-        ${linked ? `<p class="note ok">${ic('check')}${L3('LINE is linked.', 'เชื่อม LINE แล้ว', 'LINE連携済み')}</p>
-          <label class="check"><input type="checkbox" data-ch="line_alerts"${p.line_alerts ? ' checked' : ''}><span>${L3('Send my Act and Emergency alerts to LINE', 'ส่งการแจ้งเตือนระดับต้องทำและฉุกเฉินไปที่ LINE', '対応・緊急アラートをLINEに送る')}</span></label>
-          <div class="row"><button class="btn sm" data-act="line-test">${L3('Send a test alert', 'ส่งข้อความทดสอบ', 'テスト送信')}</button><button class="btn sm danger" data-act="line-unlink">${L3('Unlink', 'ยกเลิกการเชื่อม', '連携解除')}</button></div>`
-          : `<ol class="muted" style="padding-left:20px"><li>${st.cfg.lineAddUrl ? `<a href="${esc(st.cfg.lineAddUrl)}" target="_blank" rel="noopener">${L3('Add Everwell as a LINE friend', 'เพิ่ม Everwell เป็นเพื่อนใน LINE', 'EverwellをLINEで友だち追加')}</a>` : L3('Add Everwell as a LINE friend', 'เพิ่ม Everwell เป็นเพื่อนใน LINE', 'EverwellをLINEで友だち追加')}</li><li>${L3('Send the word “link” in the chat', 'พิมพ์คำว่า “link” ในแชท', 'トークで「link」と送信')}</li><li>${L3('Paste the link code you get back here', 'นำรหัสที่ได้รับมาวางที่นี่', '返ってきた連携コードをここに貼り付け')}</li></ol>
-          <form class="row" data-form="line-link"><input type="text" name="code" required placeholder="U1234…abcd.0f1e…" autocomplete="off" style="flex:1;min-width:200px"><button class="btn line" type="submit">${L3('Link LINE', 'เชื่อม LINE', 'LINE連携')}</button></form>`}`
-          : `<p class="muted">${L3('LINE alerts will appear here once the site owner adds the LINE channel secret.', 'การแจ้งเตือน LINE จะใช้ได้เมื่อเจ้าของเว็บตั้งค่า LINE channel secret', 'サイト管理者がLINEチャネルシークレットを設定すると利用できます。')}</p>`}</div>
+      ${lineCard()}
       <div class="card"><h3>${ic('lock')} ${L3('My data', 'ข้อมูลของฉัน', 'わたしのデータ')}</h3>
         <p class="muted">${L3('Stored in MIMIC-IV-style tables (chartevents, prescriptions, emar). Only your account can read them.', 'เก็บในตารางแบบ MIMIC-IV (chartevents, prescriptions, emar) มีเพียงบัญชีของคุณที่อ่านได้', 'MIMIC-IV形式の表（chartevents, prescriptions, emar）に保存。読めるのはあなたのアカウントだけです。')}</p>
         <div class="row"><button class="btn sm" data-act="export-json">${ic('file')}${L3('Download all (JSON)', 'ดาวน์โหลดทั้งหมด (JSON)', '全件ダウンロード (JSON)')}</button><button class="btn sm" data-act="export-csv">${ic('file')}${L3('Readings (CSV)', 'ค่าที่บันทึก (CSV)', '測定値 (CSV)')}</button></div>
@@ -568,12 +591,15 @@
     try { await fn(); } catch (e) { console.error(e); st.flash = { kind: 'err', msg: e.message || String(e), raw: e.raw }; toast(e.message || String(e), 'err'); }
     st.busy = false; render();
   }
-  async function sendLine(alertRow) {
-    if (!st.cfg.lineLinking || !st.profile || !st.profile.line_alerts || !st.profile.line_link || alertRow.severity < 2) return '';
+  async function sendLine(alertRow, test, texts) {
+    // the server sends it to the patient and to each caregiver who linked LINE; doctors are not included
+    if (!st.cfg.lineLinking || alertRow.severity < 2) return '';
     try {
       await api.fresh();
-      const r = await fetch('/api/line-me', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.session.access_token }, body: JSON.stringify({ alert_id: alertRow.id }) });
-      if (r.ok) { alertRow.line_sent = true; return L3('Also sent to your LINE.', 'ส่งไปที่ LINE ของคุณแล้วด้วย', 'LINEにも送信しました。'); }
+      const r = await fetch('/api/line-me', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.session.access_token }, body: JSON.stringify({ alert_id: alertRow.id, test: !!test, texts: texts || null }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.sent) { alertRow.line_sent = true; return j.caregivers ? L3(`Also sent on LINE (${j.sent}, including ${j.caregivers} caregiver${j.caregivers > 1 ? 's' : ''}).`, `ส่งทาง LINE แล้ว (${j.sent} คน รวมผู้ดูแล ${j.caregivers} คน)`, `LINEにも送信しました（${j.sent}人、うち介護者${j.caregivers}人）。`) : L3('Also sent to LINE.', 'ส่งไปที่ LINE แล้วด้วย', 'LINEにも送信しました。'); }
+      if (r.status === 409) return test ? L3('Link LINE first.', 'เชื่อม LINE ก่อน', '先にLINEを連携してください。') : '';
       return L3('Could not send to LINE right now.', 'ส่งไปที่ LINE ไม่ได้ในขณะนี้', '今はLINEに送信できませんでした。');
     } catch (e) { return L3('Could not send to LINE right now.', 'ส่งไปที่ LINE ไม่ได้ในขณะนี้', '今はLINEに送信できませんでした。'); }
   }
@@ -617,13 +643,13 @@
       const saved = await api.ins('chartevents', rows);
       (saved || []).forEach((r) => st.readings.push({ ...r, t: Date.parse(r.charttime), k: BY_ITEM[r.itemid], v: Number(r.valuenum) }));
       st.readings.sort((a, b) => b.t - a.t || b.id - a.id);
-      const ns = nextStep(ev); let line = '';
+      const ns0 = nextStep(ev), ns = thirdNs(ns0, aboutName()); let line = '';
       if (ev.sev >= 1) {
         const old = st.alerts.filter((a) => a.status === 'active');
         if (old.length) { await api.upd('alerts', `user_id=eq.${rid()}&status=eq.active`, { status: 'resolved' }); old.forEach((a) => (a.status = 'resolved')); }
-        const ar = await api.ins('alerts', { user_id: rid(), time: new Date(when).toISOString(), severity: ev.sev, title: ns.title, msg: ns.msg, action: ns.action, items: ev.items.map((i) => ({ k: i.k, v: i.v, tier: i.tier, dir: i.dir, z: Math.round(i.z * 100) / 100, u: i.unusual, bm: i.base ? Math.round(i.base.mean * 10) / 10 : null })) });
+        const ar = await api.ins('alerts', { user_id: rid(), time: new Date(when).toISOString(), severity: ev.sev, title: ns0.title, msg: ns0.msg, action: ns0.action, items: ev.items.map((i) => ({ k: i.k, v: i.v, tier: i.tier, dir: i.dir, z: Math.round(i.z * 100) / 100, u: i.unusual, bm: i.base ? Math.round(i.base.mean * 10) / 10 : null })) });
         const a = { ...ar[0], t: Date.parse(ar[0].time) }; st.alerts.unshift(a);
-        line = await sendLine(a);
+        line = await sendLine(a, false, lineTexts(ev, (pat() && pat().display_name) || null));
       } else {
         // a normal re-test closes the open alert
         const open = st.alerts.filter((a) => a.status === 'active' && a.t <= when);
@@ -702,8 +728,7 @@
     'line-test': () => guard(async () => {
       const ar = await api.ins('alerts', { user_id: uid(), severity: 2, status: 'resolved', title: L3('Test alert', 'ทดสอบการแจ้งเตือน', 'テストアラート'), msg: L3('This is a test from your Everwell profile.', 'นี่คือข้อความทดสอบจากโปรไฟล์ Everwell ของคุณ', 'Everwellのプロフィールからのテストです。'), action: L3('Nothing to do. LINE alerts are working.', 'ไม่ต้องทำอะไร การแจ้งเตือน LINE ใช้ได้', '対応不要です。LINEアラートは正常です。') });
       const a = { ...ar[0], t: Date.parse(ar[0].time) }; st.alerts.unshift(a);
-      const was = st.profile.line_alerts; st.profile.line_alerts = true;
-      const msg = await sendLine(a); st.profile.line_alerts = was;
+      const msg = await sendLine(a, true);
       st.flash = { kind: a.line_sent ? 'ok' : 'err', msg: a.line_sent ? L3('Test alert sent. Check LINE.', 'ส่งข้อความทดสอบแล้ว ดูใน LINE', 'テストを送信しました。LINEを確認してください。') : msg };
     }),
     'line-unlink': () => guard(async () => { const r = await api.upd('profiles', `user_id=eq.${uid()}`, { line_link: null, line_alerts: false }); st.profile = r[0] || st.profile; await audit('LINE alerts', 'unlink'); })

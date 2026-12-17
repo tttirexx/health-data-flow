@@ -243,3 +243,22 @@ end $$;
 drop policy if exists care_update on public.alerts;
 create policy care_update on public.alerts for update to authenticated using (public.can_care(user_id)) with check (public.can_care(user_id));
 grant usage, select on all sequences in schema public to authenticated;
+
+-- ============ LINE alerts for caregivers (added 17 Dec 2026; safe to run again) ============
+-- Who should get an alert on LINE: the patient and every active caregiver who linked LINE.
+-- Only the patient or one of their active caregivers may ask, and only for that patient's alerts.
+-- Doctors are not included. Used by /api/line-me with the caller's own sign-in.
+create or replace function public.alert_line_targets(p_alert bigint)
+returns table (viewer_id uuid, line_link text, lang text, line_alerts boolean, patient_name text, is_self boolean, is_patient boolean)
+language sql stable security definer set search_path = public as $$
+  with a as (select al.user_id from public.alerts al where al.id = p_alert and (al.user_id = auth.uid() or public.can_care(al.user_id)))
+  select pr.user_id, pr.line_link, pr.lang, pr.line_alerts,
+         (select pp.display_name from public.profiles pp where pp.user_id = a.user_id),
+         pr.user_id = auth.uid(), pr.user_id = a.user_id
+  from a join public.profiles pr
+    on pr.user_id = a.user_id
+    or pr.user_id in (select ct.viewer_id from public.care_team ct where ct.patient_id = a.user_id and ct.active and ct.viewer_role = 'caregiver')
+  where pr.line_link is not null;
+$$;
+revoke all on function public.alert_line_targets(bigint) from public, anon;
+grant execute on function public.alert_line_targets(bigint) to authenticated;

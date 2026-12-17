@@ -25,7 +25,7 @@ const W = +process.env.W || 390;
   await p.fill('input[name=birth_year]', '1975'); await p.fill('input[name=conditions]', 'high blood pressure'); await p.click('form[data-form=profile] button[type=submit]'); await p.waitForTimeout(400); await shot('05-profile');
   // high BP -> Act + LINE
   await p.goto(B + '/app#log'); await p.fill('input[name=sbp]', '168'); await p.fill('input[name=dbp]', '102'); await p.click('form[data-form=log] button[type=submit]'); await p.waitForSelector('.status.s2'); await shot('06-logged-act');
-  console.log('line note:', await p.locator('text=Also sent to your LINE').count());
+  console.log('line note:', await p.locator('text=Also sent').count());
   await p.goto(B + '/app#home'); await p.waitForSelector('.status.s2'); await shot('07-home-alert');
   // meds
   await p.goto(B + '/app#meds'); await p.fill('input[name=drug]', 'Amlodipine'); await p.fill('input[name=dose]', '5'); await p.check('input[name=slot][value="08:00"]'); await p.check('input[name=slot][value="18:00"]'); await p.click('form[data-form=med] button[type=submit]');

@@ -2,6 +2,8 @@
 const { chromium } = require('playwright');
 const B = 'http://127.0.0.1:4174';
 const W = +process.env.W || 390;
+process.env.LINE_CHANNEL_SECRET = 'secret-test';
+const { makeLink } = require('/home/user/hdf/vercel/api/_shared.js');
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const mk = async () => { const c = await b.newContext({ viewport: { width: W, height: 860 } }); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); return p; };
@@ -35,12 +37,18 @@ const W = +process.env.W || 390;
   await D.goto(B + '/app#history'); await D.waitForSelector('svg.chart'); console.log('doctor delete btns:', await D.locator('[data-act=delreading]').count());
   // caregiver
   await C.click('[data-act=refresh]').catch(() => { }); await C.goto(B + '/app#home'); await C.reload(); await C.waitForSelector('.viewbar'); console.log('caregiver nav:', (await C.locator('nav.bnav a').allInnerTexts()).join('|'), 'select:', await C.locator('select[data-ch=patient]').count(), 'patients tab:', await C.locator('a[href="#patients"]').count()); await shot(C, '06-caregiver');
+  // both link LINE
+  try { require('fs').unlinkSync('/tmp/live-line.json'); } catch (e) { }
+  for (const [X, ch] of [[C, 'c'], [P1, 'b']]) { await X.goto(B + '/app#profile'); await X.fill('form[data-form=line-link] input[name=code]', makeLink('U' + ch.repeat(32))); await X.click('form[data-form=line-link] button'); await X.waitForSelector('text=LINE is linked.'); }
+  console.log('caregiver LINE card:', await C.locator('.card', { hasText: 'LINE alerts' }).locator('p.muted').first().innerText());
   // caregiver logs a reading, a dose and care notes for the patient
   await C.goto(B + '/app#log'); await C.waitForSelector('form[data-form=log]'); console.log('caregiver log page:', await C.locator('main p.muted b').first().innerText());
   await C.fill('input[name=sbp]', '172'); await C.fill('input[name=dbp]', '101'); await C.click('form[data-form=log] button[type=submit]'); await C.waitForSelector('.status.s2, .status.s3'); console.log('caregiver reading result:', (await C.locator('.status h2').first().innerText()));
   await C.click('[data-act=care][data-v=backpain]'); await C.fill('form[data-form=care] textarea', 'Hard to stand up'); await C.click('form[data-form=care] button[type=submit]'); await C.waitForSelector('text=Hard to stand up');
   await C.click('[data-act=care][data-v=other]'); await C.fill('form[data-form=care] input[name=val]', 'Dizzy after lunch'); await C.click('form[data-form=care] button[type=submit]'); await C.waitForSelector('text=Dizzy after lunch');
   await shot(C, '06b-caregiver-log');
+  { const sent = JSON.parse(require('fs').readFileSync('/tmp/live-line.json')); console.log('LINE pushes:', sent.length, sent.map((x) => x.body.to.slice(0, 3) + ' ' + JSON.stringify(x.body.messages[0]).match(/(contact[^"]*|Sit[^"]*)/)?.[0]).join(' || ')); }
+  console.log('caregiver alert note:', await C.locator('.status .fine').allInnerTexts().catch(() => []));
   await C.goto(B + '/app#home'); await C.waitForSelector('.status'); console.log('caregiver home resolve btn:', await C.locator('[data-act=resolve]').count(), 'care notes:', (await C.locator('.card', { hasText: 'Care notes today' }).locator('li').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')).join(' | '));
   await C.goto(B + '/app#meds'); await C.waitForSelector('main h1'); console.log('caregiver add-med form:', await C.locator('form[data-form=med]').count(), 'stop btns:', await C.locator('[data-act=stop]').count());
   await C.goto(B + '/app#history'); await C.waitForSelector('main h1'); console.log('caregiver delete btns:', await C.locator('[data-act=delreading]').count());
