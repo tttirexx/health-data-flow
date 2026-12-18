@@ -1520,6 +1520,11 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
   function vLanding() {
     const s = S();
     const c = H.case();
+    const fam = H.person(H.FAMILY_DEFAULT[s.caseKey]);
+    const card = (role, icon, who, sub, quote, extra) => `<article class="rcard r-${role}">
+      <div class="rc-top">${ic(icon, 'big')}<h3>${t(role === 'patient' ? 'patient' : role === 'family' ? 'family' : 'clinician')}</h3></div>
+      <blockquote>“${quote}”</blockquote>${extra || ''}
+</article>`;
     const stages = ['collect', 'verify', 'govern', 'archive', 'act'];
     const sdesc = { collect: ['Smartwatch, manual cuff, glucometer, caregiver notes', 'นาฬิกา เครื่องวัดความดัน เครื่องวัดน้ำตาล บันทึกผู้ดูแล', 'スマートウォッチ、手動血圧計、血糖計、介護者メモ'], verify: ['Range checks, device trust tags, personal 30-day baseline', 'ตรวจช่วงค่า ป้ายความน่าเชื่อถือ ค่าพื้นฐาน 30 วัน', '範囲チェック、機器の信頼タグ、本人の30日基準値'], govern: ['Patient owns it; role-based, revocable access', 'ผู้ป่วยเป็นเจ้าของ สิทธิ์ตามบทบาท เพิกถอนได้', '所有者は患者、役割ベースで取り消し可能なアクセス'], archive: ['Stored around the person, in MIMIC-IV tables', 'จัดเก็บรอบตัวบุคคลในตาราง MIMIC-IV', '施設ではなく人を中心にMIMIC-IVテーブルへ保存'], act: ['One plain-language next step for each role', 'ขั้นตอนถัดไปภาษาง่ายสำหรับแต่ละบทบาท', '役割ごとに分かりやすい次の一歩を1つ'] };
     return `<section class="hero">
@@ -1528,6 +1533,12 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
       </div>
       <div class="flow">${stages.map((k, i) => `<div class="fl" style="--i:${i}"><b>${i + 1}</b><div><h4>${t(k)}</h4><p>${sdesc[k][LI()]}</p></div></div>`).join('')}<div class="fl-prot">${ic('lock')}<span>${t('protectLine')}</span></div></div>
     </section>
+    <h2 class="sect">${t('chooseRole')}</h2>
+    <div class="rgrid">
+      ${card('patient', 'user', esc(c.name) + ', ' + c.anchor_age, esc(tx(c.chief)), s.caseKey === 'peam' ? t('qPatient') : (L3('I want my family to know I am okay without calling me every day.', 'อยากให้ลูกหลานรู้ว่าฉันโอเค โดยไม่ต้องโทรถามทุกวัน', '毎日電話しなくても、家族に元気だと分かってほしい。')))}
+      ${card('family', 'users', esc(fam.name) + (fam.age ? ', ' + fam.age : '') + ` <span class="muted">· ${esc(tx(fam.rel))}</span>`, (L3('Caring for ', 'ดูแล ', 'ケア対象：')) + esc(lang() === 'th' ? c.short_th : c.short) + ` · <span class="muted">Prema · P'Ann · P'Soe</span>`, t('qFamily'))}
+      ${card('clinician', 'steth', 'Dr. Araya Suthichai, GP', "Dr. Big · P'Numphueng (OPD nurse) · Dr. Kittipong (visiting clinic)", t('qClin'))}
+    </div>
     <p class="fine">${ic('info')} ${t('simulated')}. ${L3('Real MIMIC-IV data is credentialed on PhysioNet, so none is embedded; values are synthetic but follow its table and column names and itemids.', 'ข้อมูล MIMIC-IV จริงต้องได้รับอนุญาตจาก PhysioNet จึงไม่ได้ฝังไว้ในต้นแบบนี้', '実際のMIMIC-IVデータはPhysioNetの認証が必要なため含めていません。値は合成ですが、テーブル名・列名・itemidは準拠しています。')}</p>`;
   }
 
