@@ -314,7 +314,7 @@
     return `<header class="top"><a class="brand" href="${st.session ? '#home' : '#signin'}" aria-label="Everwell">${window.EW_BRAND ? `<img class="logo" src="${window.EW_BRAND.logo}" alt="" width="29" height="34">` : logo()}<span><b class="wm">${window.EW_BRAND ? `<img src="${window.EW_BRAND.wordmark}" alt="Everwell" width="130" height="24">` : 'Everwell'}</b><small>${st.loaded && ro() ? esc(roleName(st.role)) + ' · ' + esc((st.profile && st.profile.display_name) || '') : L3('My health record', 'บันทึกสุขภาพของฉัน', 'わたしの健康記録')}</small></span></a>
       <div class="langs" role="group" aria-label="Language">${['en', 'th', 'ja'].map((l) => `<button data-act="lang" data-v="${l}" class="${st.lang === l ? 'on' : ''}" lang="${l}">${{ en: 'EN', th: 'TH', ja: '日本語' }[l]}</button>`).join('')}</div></header>`;
   }
-  const footer = () => `<p class="foot">${ic('lock')}${L3('Your rows are private to your account (row-level security) and sent over TLS. Suggestions, not a diagnosis. In an emergency call 1669.', 'ข้อมูลของคุณเห็นได้เฉพาะบัญชีคุณ (row-level security) และส่งผ่าน TLS เป็นคำแนะนำ ไม่ใช่การวินิจฉัย กรณีฉุกเฉินโทร 1669', 'データはあなたのアカウントだけが読めます（行レベルセキュリティ）、TLSで送信。提案であり診断ではありません。緊急時は1669へ。')} · <a href="/">${L3('Open the demo', 'เปิดเดโม', 'デモを開く')}</a></p>`;
+  const footer = () => `<p class="foot">${ic('lock')}${L3('Your rows are private to your account (row-level security) and sent over TLS. Suggestions, not a diagnosis. In an emergency call 1669.', 'ข้อมูลของคุณเห็นได้เฉพาะบัญชีคุณ (row-level security) และส่งผ่าน TLS เป็นคำแนะนำ ไม่ใช่การวินิจฉัย กรณีฉุกเฉินโทร 1669', 'データはあなたのアカウントだけが読めます（行レベルセキュリティ）、TLSで送信。提案であり診断ではありません。緊急時は1669へ。')}</p>`;
   function renderOverlays() {
     document.getElementById('toast').innerHTML = st.toast ? `<div class="toast ${st.toast.kind || ''}">${ic(st.toast.kind === 'err' ? 'alert' : 'check')}<span>${esc(st.toast.msg)}</span></div>` : '';
     document.getElementById('modal').innerHTML = st.modal ? `<div class="modal" data-act="modal-bg"><div class="card" role="dialog" aria-modal="true">${st.modal}</div></div>` : '';
@@ -326,8 +326,7 @@
   // ---------- auth screens ----------
   function vNotConfigured() {
     return `<div class="auth card"><h2>${L3('Accounts are not switched on yet', 'ยังไม่ได้เปิดระบบบัญชี', 'アカウント機能はまだ有効ではありません')}</h2>
-      <p class="muted">${L3('The site owner needs to connect a Supabase project (SUPABASE_URL and SUPABASE_ANON_KEY in Vercel), then redeploy.', 'เจ้าของเว็บต้องเชื่อมโปรเจกต์ Supabase (ตั้ง SUPABASE_URL และ SUPABASE_ANON_KEY ใน Vercel) แล้ว deploy ใหม่', 'サイト管理者がSupabaseを接続し（VercelでSUPABASE_URLとSUPABASE_ANON_KEYを設定）、再デプロイする必要があります。')}</p>
-      <a class="btn" href="/">${L3('Open the demo instead', 'เปิดเดโมแทน', '代わりにデモを開く')}</a></div>`;
+      <p class="muted">${L3('The site owner needs to connect a Supabase project (SUPABASE_URL and SUPABASE_ANON_KEY in Vercel), then redeploy.', 'เจ้าของเว็บต้องเชื่อมโปรเจกต์ Supabase (ตั้ง SUPABASE_URL และ SUPABASE_ANON_KEY ใน Vercel) แล้ว deploy ใหม่', 'サイト管理者がSupabaseを接続し（VercelでSUPABASE_URLとSUPABASE_ANON_KEYを設定）、再デプロイする必要があります。')}</p></div>`;
   }
   function rolePick() {
     const hint = { patient: L3('Log readings and medicines, and choose who can see them.', 'บันทึกค่าสุขภาพและยา และเลือกว่าใครดูได้', '測定値と薬を記録し、誰に見せるかを選べます。'), caregiver: L3('See the record of the person you care for, once they share it with you.', 'ดูข้อมูลของคนที่คุณดูแล เมื่อเขาแชร์ให้คุณ', '介護する方が共有すると、その記録を見られます。'), doctor: L3('See every patient who shares their record with you.', 'ดูผู้ป่วยทุกคนที่แชร์ข้อมูลให้คุณ', '記録を共有した全ての患者を見られます。') }[st.signRole];
