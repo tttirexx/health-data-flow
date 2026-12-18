@@ -258,6 +258,9 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
   // who can add to the record being shown: the patient, or a caregiver they have switched on
   const cw = () => st.role === 'patient' || (st.role === 'caregiver' && !!st.viewing);
   const rid = () => (st.role === 'patient' ? uid() : st.viewing);
+  // who can add or stop medicines: the patient, or a doctor they have switched on
+  const md = () => st.role === 'patient' || (st.role === 'doctor' && !!st.viewing);
+  const rxBy = (id) => (!id || id === st.viewing || (st.role === 'patient' && id === uid())) ? '' : ' · ' + L3('added by ', 'เพิ่มโดย ', '追加：') + (id === uid() ? L3('you', 'คุณ', 'あなた') : ((st.names[id] && st.names[id].display_name) || L3('a doctor', 'แพทย์', '医師')));
   const CARE = [['eat', 'meal', ['Eating properly', 'กินได้ดี', 'しっかり食べた']], ['restless', 'alert', ['Restless / irritable', 'กระสับกระส่าย/หงุดหงิด', '落ち着きがない / いらいら']], ['night', 'bed', ['Night waking', 'ตื่นกลางคืน', '夜中に起きる']], ['backpain', 'back', ['Back pain', 'ปวดหลัง', '腰痛']], ['fall', 'walk', ['Fall / wandering risk', 'เสี่ยงหกล้ม/เดินหาย', '転倒 / 徘徊リスク']]];
   const careName = (k) => { const c = CARE.find((x) => x[0] === k); return c ? L3(...c[2]) : L3('Other', 'อื่นๆ', 'その他'); };
   const careIcon = (k) => { const c = CARE.find((x) => x[0] === k); return c ? c[1] : 'plus'; };
@@ -533,7 +536,7 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
       ${flash()}${statusCard()}${ro() ? patientInfo(p) : ''}
       <div class="tiles" style="margin-bottom:14px">${tiles.join('')}</div>
       <div class="grid"><div class="card"><div class="row" style="justify-content:space-between"><h3>${L3('Today’s medicines', 'ยาวันนี้', '今日の薬')}</h3><small>${doses.length ? `${done}/${doses.length}` : ''}</small></div>
-        ${doses.length ? doses.map(doseRow).join('') : `<p class="muted">${L3('No scheduled medicines yet.', 'ยังไม่มียาตามเวลา', '予定された薬はまだありません。')}</p>${ro() ? '' : `<a class="btn sm" href="#meds">${ic('plus')}${L3('Add a medicine', 'เพิ่มยา', '薬を追加')}</a>`}`}</div>
+        ${doses.length ? doses.map(doseRow).join('') : `<p class="muted">${L3('No scheduled medicines yet.', 'ยังไม่มียาตามเวลา', '予定された薬はまだありません。')}</p>${!md() ? '' : `<a class="btn sm" href="#meds">${ic('plus')}${L3('Add a medicine', 'เพิ่มยา', '薬を追加')}</a>`}`}</div>
       <div class="card"><h3>${L3('Recent alerts', 'การแจ้งเตือนล่าสุด', '最近のアラート')}</h3>${st.alerts.length ? `<ul class="list">${st.alerts.slice(0, 5).map((a) => `<li><span>${sevBadge(a.severity)} ${esc(alertText(a).title)}</span><small>${fDT(a.t)}${a.status === 'resolved' ? ' · ' + L3('handled', 'จัดการแล้ว', '対応済') : ''}</small></li>`).join('')}</ul>` : `<p class="muted">${L3('None yet.', 'ยังไม่มี', 'まだありません。')}</p>`}</div></div>
       ${careCard(true)}`;
   }
@@ -588,9 +591,9 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
         ${todayDoses().map(doseRow).join('') || `<p class="muted">${L3('Nothing scheduled today.', 'วันนี้ไม่มียาตามเวลา', '今日の予定はありません。')}</p>`}
         ${active.filter((r) => r.prn).map((rx) => { const last = st.emar.find((e) => e.prescription_id === rx.id && e.event_txt === 'Administered'); return `<div class="dose"><span><span class="tm">PRN</span> <b>${esc(rx.drug)} ${esc(rx.dose_val_rx || '')} ${esc(rx.dose_unit_rx || '')}</b> <small>${last ? L3('last ', 'ล่าสุด ', '前回 ') + fDT(last.t) : ''}</small></span>${!cw() ? '' : `<button class="btn sm" data-act="take" data-rx="${rx.id}">${L3('Took one', 'กินแล้ว 1 ครั้ง', '1回服用')}</button>`}</div>`; }).join('')}</div>
       <div class="card"><h3>${L3('My medicine list', 'รายการยาของฉัน', '薬のリスト')}</h3>
-        ${active.length ? `<ul class="list">${active.map((r) => `<li><span><b>${esc(r.drug)}</b> ${esc(r.dose_val_rx || '')} ${esc(r.dose_unit_rx || '')}<br><small>${r.prn ? L3('When needed', 'เมื่อมีอาการ', '必要時') : (r.slots || []).map(slotName).join(' · ')}${r.plain ? ' · ' + esc(r.plain) : ''}</small></span>${ro() ? '' : `<button class="btn sm danger" data-act="stop" data-v="${r.id}">${L3('Stop', 'หยุดยา', '中止')}</button>`}</li>`).join('')}</ul>` : `<p class="muted">${L3('No medicines yet.', 'ยังไม่มียา', 'まだ薬はありません。')}</p>`}
+        ${active.length ? `<ul class="list">${active.map((r) => `<li><span><b>${esc(r.drug)}</b> ${esc(r.dose_val_rx || '')} ${esc(r.dose_unit_rx || '')}<br><small>${r.prn ? L3('When needed', 'เมื่อมีอาการ', '必要時') : (r.slots || []).map(slotName).join(' · ')}${r.plain ? ' · ' + esc(r.plain) : ''}${esc(rxBy(r.prescribed_by))}</small></span>${!md() ? '' : `<button class="btn sm danger" data-act="stop" data-v="${r.id}">${L3('Stop', 'หยุดยา', '中止')}</button>`}</li>`).join('')}</ul>` : `<p class="muted">${L3('No medicines yet.', 'ยังไม่มียา', 'まだ薬はありません。')}</p>`}
         ${stopped.length ? `<details><summary>${L3('Stopped', 'หยุดแล้ว', '中止済み')} (${stopped.length})</summary><ul class="list">${stopped.map((r) => `<li><span>${esc(r.drug)} ${esc(r.dose_val_rx || '')} ${esc(r.dose_unit_rx || '')}</span><small>${fD(Date.parse(r.stoptime))}</small></li>`).join('')}</ul></details>` : ''}</div></div>
-      ${ro() ? '' : `<form class="card" data-form="med"><h3>${L3('Add a medicine', 'เพิ่มยา', '薬を追加')}</h3>
+      ${!md() ? '' : `<form class="card" data-form="med"><h3>${L3('Add a medicine', 'เพิ่มยา', '薬を追加')}</h3>
         <label class="f"><span>${L3('Medicine name', 'ชื่อยา', '薬の名前')}</span><input type="text" name="drug" required maxlength="120" placeholder="Metformin"></label>
         <div class="two"><label class="f"><span>${L3('Dose', 'ขนาด', '用量')}</span><input type="text" name="dose" maxlength="30" placeholder="500"></label>
         <label class="f"><span>${L3('Unit', 'หน่วย', '単位')}</span><select name="unit">${['mg', 'tablet', 'capsule', 'mL', 'unit', 'puff', 'drop'].map((u) => `<option>${u}</option>`).join('')}</select></label></div>
@@ -796,9 +799,10 @@ window.EW_BRAND = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAA
       window.scrollTo(0, 0);
     }),
     med: (fd) => guard(async () => {
+      if (!md()) throw new Error(L3('You can’t add medicines to this record.', 'คุณเพิ่มยาในบันทึกนี้ไม่ได้', 'この記録には薬を追加できません。'));
       const slots = fd.getAll('slot').filter((s) => SLOTS.some((x) => x[0] === s)); const prn = !!fd.get('prn');
       if (!slots.length && !prn) throw new Error(L3('Choose when to take it, or tick “Only when needed”.', 'เลือกเวลากิน หรือติ๊ก “เฉพาะเมื่อมีอาการ”', '服用時間を選ぶか「必要時のみ」にチェックしてください。'));
-      const r = await api.ins('prescriptions', { user_id: uid(), drug: String(fd.get('drug')).trim().slice(0, 120), dose_val_rx: String(fd.get('dose') || '').slice(0, 30) || null, dose_unit_rx: String(fd.get('unit') || '').slice(0, 30), slots: prn ? [] : slots, prn, plain: String(fd.get('plain') || '').slice(0, 300) || null });
+      const r = await api.ins('prescriptions', { user_id: rid(), drug: String(fd.get('drug')).trim().slice(0, 120), dose_val_rx: String(fd.get('dose') || '').slice(0, 30) || null, dose_unit_rx: String(fd.get('unit') || '').slice(0, 30), slots: prn ? [] : slots, prn, plain: String(fd.get('plain') || '').slice(0, 300) || null });
       st.rx.push(r[0]); st.flash = { kind: 'ok', msg: L3('Medicine added.', 'เพิ่มยาแล้ว', '薬を追加しました。') };
     }),
     profile: (fd) => guard(async () => {

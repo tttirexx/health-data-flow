@@ -74,6 +74,8 @@ http.createServer(async (req, res) => {
       const has = (pid) => db.care_team.some((c) => c.patient_id === pid && c.viewer_id === me && c.active);
       const care = (pid) => db.care_team.some((c) => c.patient_id === pid && c.viewer_id === me && c.active && c.viewer_role === 'caregiver');
       const CARE_T = ['chartevents', 'emar', 'alerts', 'care_logs'];
+      const doc = (pid) => db.care_team.some((c) => c.patient_id === pid && c.viewer_id === me && c.active && c.viewer_role === 'doctor');
+      const canAdd = (pid) => (CARE_T.includes(t) && care(pid)) || (t === 'prescriptions' && doc(pid));
       const mine = t === 'care_team' ? db.care_team.filter((c) => c.patient_id === me) : db[t].filter((r) => r.user_id === me);
       const readable = t === 'care_team' ? db.care_team.filter((c) => c.patient_id === me || c.viewer_id === me) : ['chartevents', 'prescriptions', 'emar', 'alerts', 'care_logs'].includes(t) ? db[t].filter((r) => r.user_id === me || has(r.user_id)) : t === 'audit_view_logs' ? db[t].filter((r) => r.user_id === me) : mine;
       if (t === 'rpc') {}
@@ -82,9 +84,9 @@ http.createServer(async (req, res) => {
       if (req.method === 'POST' && t === 'care_team') return send(res, 403, { message: 'permission denied for table care_team' });
       if (req.method === 'GET') return send(res, 200, filt(mine, q));
       const b = await body(req);
-      if (req.method === 'POST' && (Array.isArray(b) ? b : [b]).some((r) => r.user_id && r.user_id !== me && !(CARE_T.includes(t) && care(r.user_id)))) return send(res, 403, { message: 'new row violates row-level security policy for table "' + t + '"' });
-      if (req.method === 'POST') { const rows = (Array.isArray(b) ? b : [b]).map((r) => { if (r.user_id && r.user_id !== me && !(CARE_T.includes(t) && care(r.user_id))) throw new Error('rls'); return Object.assign({ id: t === 'profiles' ? undefined : seq++, user_id: me }, DEF[t](), t === 'profiles' ? {} : { entered_by: me }, r); }); if (t === 'profiles') rows.forEach((r) => { if (!['patient', 'caregiver', 'doctor'].includes(r.role)) r.role = 'patient'; }); db[t].push(...rows); return send(res, 201, rep ? rows : undefined); }
-      if (req.method === 'PATCH') { const rows = filt(t === 'alerts' ? db[t].filter((r) => r.user_id === me || care(r.user_id)) : mine, q); rows.forEach((r) => Object.assign(r, b)); return send(res, 200, rep ? rows : undefined); }
+      if (req.method === 'POST' && (Array.isArray(b) ? b : [b]).some((r) => r.user_id && r.user_id !== me && !canAdd(r.user_id))) return send(res, 403, { message: 'new row violates row-level security policy for table "' + t + '"' });
+      if (req.method === 'POST') { const rows = (Array.isArray(b) ? b : [b]).map((r) => { if (r.user_id && r.user_id !== me && !canAdd(r.user_id)) throw new Error('rls'); return Object.assign({ id: t === 'profiles' ? undefined : seq++, user_id: me }, DEF[t](), t === 'profiles' ? {} : t === 'prescriptions' ? { prescribed_by: me } : { entered_by: me }, r); }); if (t === 'profiles') rows.forEach((r) => { if (!['patient', 'caregiver', 'doctor'].includes(r.role)) r.role = 'patient'; }); db[t].push(...rows); return send(res, 201, rep ? rows : undefined); }
+      if (req.method === 'PATCH') { const rows = filt(t === 'alerts' ? db[t].filter((r) => r.user_id === me || care(r.user_id)) : t === 'prescriptions' ? db[t].filter((r) => r.user_id === me || doc(r.user_id)) : mine, q); rows.forEach((r) => Object.assign(r, b)); return send(res, 200, rep ? rows : undefined); }
       if (req.method === 'DELETE') { const rows = filt(mine, q); db[t] = db[t].filter((r) => rows.indexOf(r) < 0); return send(res, 204); }
     }
     return send(res, 404, {});

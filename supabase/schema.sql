@@ -262,3 +262,20 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.alert_line_targets(bigint) from public, anon;
 grant execute on function public.alert_line_targets(bigint) to authenticated;
+
+-- ============ Doctors can add medicines (added 18 Dec 2026; safe to run again) ============
+-- A doctor the patient has switched on may add a medicine to the patient's list and stop one.
+-- They cannot delete medicines. Each medicine records who added it.
+create or replace function public.can_prescribe(p_patient uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.care_team where patient_id = p_patient and viewer_id = auth.uid() and active and viewer_role = 'doctor');
+$$;
+revoke all on function public.can_prescribe(uuid) from public, anon;
+grant execute on function public.can_prescribe(uuid) to authenticated;
+
+alter table public.prescriptions add column if not exists prescribed_by uuid default auth.uid();
+
+drop policy if exists doctor_add on public.prescriptions;
+create policy doctor_add on public.prescriptions for insert to authenticated with check (public.can_prescribe(user_id));
+drop policy if exists doctor_update on public.prescriptions;
+create policy doctor_update on public.prescriptions for update to authenticated using (public.can_prescribe(user_id)) with check (public.can_prescribe(user_id));
